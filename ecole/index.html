@@ -2184,7 +2184,7 @@ function eleveRows(list,showCls){return list.map((e,n)=>{const dn=e.dateNaissanc
 function tabEleves(){
   const es=elevesOf(S.cid);
   return `<div class="sec-h"><h2 class="h2">${es.length} élève${es.length>1?'s':''}</h2><span class="btns">${es.length?`<button class="btn sm" data-act="cartescls" data-id="${h(S.cid)}">${ic('card',16)} Cartes d’élèves</button>`:''}<button class="btn grad sm" data-act="new-eleve">${ic('plus',18)} Inscrire un élève</button></span></div>
-   ${es.length&&isDir()?(()=>{const nb=es.filter(e=>blk(e.id)).length;const ret=percepOff()?0:es.filter(e=>{try{return situation(e.id).st==='retard'&&!blk(e.id)}catch(x){return false}}).length;return `<div class="card pad stack blkbar"><div><b>Résultats visibles par l’enseignant</b><small class="muted num">${nb?`${nb} élève${nb>1?'s':''} désactivé${nb>1?'s':''} sur ${es.length}`:'Tous les élèves sont actifs'} · l’interrupteur à droite de chaque nom active ou désactive l’élève.</small></div><div class="btns"><button class="btn sm" data-act="blk-all" data-v="1">Tout désactiver</button><button class="btn sm" data-act="blk-all" data-v="0">Tout activer</button>${ret?`<button class="btn sm" data-act="blk-ret">Désactiver les ${ret} en retard de frais</button>`:''}</div></div>`})():''}
+   ${es.length&&isDir()?(()=>{const nb=es.filter(e=>blk(e.id)).length;const ret=percepOff()?0:es.filter(e=>{try{return situation(e.id).retard>0.001&&!blk(e.id)}catch(x){return false}}).length;return `<div class="card pad stack blkbar"><div><b>Résultats visibles par l’enseignant</b><small class="muted num">${nb?`${nb} élève${nb>1?'s':''} désactivé${nb>1?'s':''} sur ${es.length}`:'Tous les élèves sont actifs'} · l’interrupteur à droite de chaque nom active ou désactive l’élève.</small></div><div class="btns"><button class="btn sm" data-act="blk-all" data-v="1">Tout désactiver</button><button class="btn sm" data-act="blk-all" data-v="0">Tout activer</button>${ret?`<button class="btn sm" data-act="blk-ret">Désactiver les ${ret} en retard de frais</button>`:''}</div></div>`})():''}
    ${es.length?`<div class="card list">${eleveRows(es)}</div>`:`<div class="card empty"><h3>Aucun élève inscrit</h3><p class="muted small">Ajoutez le premier élève avec son identité complète.</p></div>`}`;
 }
 
@@ -4280,7 +4280,7 @@ function situation(eid){const e=S.eleves[eid]?{id:eid,...S.eleves[eid]}:null;con
  const td=today();const f=brut?du/brut:1;let cumul=0;let attendu=0;const etapes=tr.map(t=>{cumul+=numM(t.montant)*f;if(t.echeance&&t.echeance<=td)attendu=cumul;return{...t,du:numM(t.montant)*f,cumul}});
  let restePaye=paye;etapes.forEach(t=>{t.paye=Math.min(t.du,restePaye);restePaye-=t.paye});
  const retard=Math.max(0,attendu-paye);
- const st=!brut?'nf':reste<=0.001?'ok':retard>0.001?'late':paye>0?'part':'none';
+ const st=!brut?'nf':reste<=0.001?'ok':paye<=0.001?'none':retard>0.001?'late':'part';
  return{e,cid,brut,remise,du,paye,reste,retard,etapes,st,pct:du?Math.min(100,paye/du*100):100}}
 function nokGroups(cf){const ids=cf?[cf]:classIds();const L=ids.flatMap(c=>statClasse(c).L.map(x=>({...x,cls:S.classes[c]}))).filter(x=>x.brut&&x.st!=='ok').map(x=>({...x,nb:x.etapes.filter(t=>t.paye>=t.du-0.001).length}));const by=(a,b)=>(a.cls?.nom||'').localeCompare(b.cls?.nom||'')||nomComplet(a.e).localeCompare(nomComplet(b.e));
  return[{k:'none',t:'Rien payé',c:'bad',L:L.filter(x=>x.paye<=0.001).sort(by)},{k:'one',t:'Un mois payé',c:'warn',L:L.filter(x=>x.paye>0.001&&x.nb===1).sort(by)},{k:'part',t:'Une partie payée',c:'acc',L:L.filter(x=>x.paye>0.001&&x.nb!==1).sort(by)}]}
@@ -4290,7 +4290,7 @@ function nokSheet(){const cf=S.fCls&&classIds().includes(S.fCls)?S.fCls:'';const
  ${G.map(g=>`<div class="sec-h"><h3 class="h2" style="font-size:18px">${g.t} <span class="pill ${g.c}">${g.L.length}</span></h3></div>${g.L.length?`<div class="card list">${g.L.map((x,i)=>`<button class="li" data-act="pc-el" data-id="${h(x.e.id)}"><span class="ib num" style="font-size:13px">${i+1}</span><span class="grow"><span class="ttl" style="display:block">${h(nomComplet(x.e))}</span><span class="muted small num">${h((x.cls?.nom||'').replace(' année primaire',' année'))} · payé ${fmtM(x.paye)} · reste <b>${fmtM(x.reste)}</b></span></span></button>`).join('')}</div>`:'<p class="muted small" style="margin:0">Aucun élève.</p>'}`).join('')}
  <button class="btn grad" data-act="pc-nok-share">Envoyer la liste (WhatsApp…)</button></div>`)}
 const STP={ok:['good','Soldé'],part:['acc','En cours'],late:['bad','En retard'],none:['warn','Rien payé'],nf:['','Frais non fixés']};
-function statClasse(cid){const es=elevesOf(cid);const L=es.map(e=>situation(e.id));return{es,L,du:sum(L.map(x=>x.du)),paye:sum(L.map(x=>x.paye)),reste:sum(L.map(x=>x.reste)),retard:L.filter(x=>x.st==='late').length,solde:L.filter(x=>x.st==='ok').length}}
+function statClasse(cid){const es=elevesOf(cid);const L=es.map(e=>situation(e.id));return{es,L,du:sum(L.map(x=>x.du)),paye:sum(L.map(x=>x.paye)),reste:sum(L.map(x=>x.reste)),retard:L.filter(x=>x.retard>0.001).length,solde:L.filter(x=>x.st==='ok').length}}
 const pctBar=(p,cls='')=>`<div class="meter ${cls}"><i style="width:${Math.max(0,Math.min(100,p)).toFixed(1)}%"></i></div>`;
 function vPerception(){
  if(!isDir()){S.view='prof';return screen()}
@@ -4307,7 +4307,6 @@ function vPerception(){
    <div class="pc-day3 num"><div><b>${new Set(auj.map(p=>p.eleveId)).size}</b><span>élève${new Set(auj.map(p=>p.eleveId)).size>1?'s ont':' a'} payé</span></div><div><b>${auj.length}</b><span>paiement${auj.length>1?'s':''}</span></div><div><b>${fmtM(mois.reduce((a,p)=>a+numM(p.montant),0))}</b><span>ce mois</span></div></div>
    <div class="btns"><button class="btn grad sm" data-act="pc-pay" data-id="">${ic('plus',16)} Enregistrer un paiement</button><button class="btn sm" data-act="pc-journal">${ic('cal',16)} Paiements du jour</button><button class="btn sm" data-act="pc-param">Monnaie : ${h(DEV())}</button></div>
   </section>
-  <button class="gcta" data-act="pc-nok" style="width:100%"><span class="grow"><b>Élèves pas en ordre</b><small class="muted" style="display:block">${(()=>{const g=nokGroups(f);return `${g[0].L.length} rien payé · ${g[1].L.length} un mois payé · ${g[2].L.length} une partie payée`})()}</small></span>${ic('chev',18)}</button>
   <section class="sec"><div class="sec-h"><h2 class="h2">Frais fixés par classe</h2></div>
    <div class="card list">${all.map(c=>{const t=totalClasse(c.cid);return `<button class="li" data-act="pc-frais" data-id="${h(c.cid)}"><span class="ib">${ic('book',20)}</span><span class="grow"><span class="ttl" style="display:block">${h(S.classes[c.cid].nom)}</span><span class="muted small num">${t?`${fmtM(t)} par élève · ${tranchesOf(c.cid).length} tranche${tranchesOf(c.cid).length>1?'s':''} · ${c.es.length} élèves`:'Touchez pour fixer les frais'}</span>${t?pctBar(c.du?c.paye/c.du*100:0):''}</span><span class="pc-r">${t?`<b class="num">${c.du?Math.round(c.paye/c.du*100):0} %</b><small>perçu</small>`:'<span class="pill warn">À fixer</span>'}</span></button>`}).join('')||'<div class="pad muted small">Créez d’abord des classes.</div>'}</div></section>
   <section class="sec"><div class="sec-h"><h2 class="h2">Élèves</h2><span class="muted small num">${rows.length}</span></div>
@@ -4903,7 +4902,7 @@ const A={
   eleve:b=>ficheEleve(b.dataset.id),
   blk:async b=>{if(!isDir())return;const id=b.dataset.id,on=!blk(id);await setBlk([id],on);toast(on?'Élève désactivé : ses résultats sont bloqués chez l’enseignant.':'Élève activé : ses résultats sont de nouveau visibles.');if(b.dataset.sheet)ficheEleve(id);render()},
   'blk-all':async b=>{if(!isDir()||!arm(b))return;const ids=elevesOf(S.cid).map(e=>e.id),on=b.dataset.v==='1';await setBlk(ids,on);toast(on?`${ids.length} élèves désactivés.`:`${ids.length} élèves activés.`);render()},
-  'blk-ret':async b=>{if(!isDir()||!arm(b))return;const ids=elevesOf(S.cid).filter(e=>{try{return situation(e.id).st==='retard'}catch(x){return false}}).map(e=>e.id);await setBlk(ids,true);toast(`${ids.length} élève${ids.length>1?'s':''} en retard désactivé${ids.length>1?'s':''}.`);render()},
+  'blk-ret':async b=>{if(!isDir()||!arm(b))return;const ids=elevesOf(S.cid).filter(e=>{try{return situation(e.id).retard>0.001}catch(x){return false}}).map(e=>e.id);await setBlk(ids,true);toast(`${ids.length} élève${ids.length>1?'s':''} en retard désactivé${ids.length>1?'s':''}.`);render()},
   'new-eleve':()=>formEleve(null),
   'edit-eleve':b=>formEleve(b.dataset.id),
   'elv-nophoto':()=>{elvPhoto='';$('#elv-ph').innerHTML=avEl({nom:$('#e-nom').value||'?'},'xl')},
@@ -4965,7 +4964,7 @@ const A={
   'pc-recu':b=>recuSheet(b.dataset.id),
   'pc-recupdf':b=>recuPDF(b.dataset.id),
   'pc-wa':b=>{const s=situation(b.dataset.id);const t=rappelTexte(b.dataset.id);const n=waNum(s.e.telephone);if(n){const a=document.createElement('a');a.href=`https://wa.me/${n}?text=${encodeURIComponent(t)}`;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}else copyTxt(t,'Message copié (pas de téléphone des parents dans la fiche).')},
-  'pc-relances':()=>{const ids=S.fCls?[S.fCls]:classIds();const L=ids.flatMap(c=>elevesOf(c).map(e=>situation(e.id))).filter(x=>x.st==='late');copyTxt(`*${ECO().nom} · Frais en retard*\n\n`+L.map(x=>`• ${nomComplet(x.e)} (${(S.classes[x.cid]?.nom||'').replace(' année primaire','')}) : ${fmtM(x.retard)} en retard · reste ${fmtM(x.reste)}`).join('\n'),'Liste copiée.')},
+  'pc-relances':()=>{const ids=S.fCls?[S.fCls]:classIds();const L=ids.flatMap(c=>elevesOf(c).map(e=>situation(e.id))).filter(x=>x.retard>0.001);copyTxt(`*${ECO().nom} · Frais en retard*\n\n`+L.map(x=>`• ${nomComplet(x.e)} (${(S.classes[x.cid]?.nom||'').replace(' année primaire','')}) : ${fmtM(x.retard)} en retard · reste ${fmtM(x.reste)}`).join('\n'),'Liste copiée.')},
   'sante-new':()=>santeForm(''),
   'sante-open':b=>santeFiche(b.dataset.id),
   'sante-edit':b=>santeForm(b.dataset.id),

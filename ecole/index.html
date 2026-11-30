@@ -4282,6 +4282,13 @@ function situation(eid){const e=S.eleves[eid]?{id:eid,...S.eleves[eid]}:null;con
  const retard=Math.max(0,attendu-paye);
  const st=!brut?'nf':reste<=0.001?'ok':retard>0.001?'late':paye>0?'part':'none';
  return{e,cid,brut,remise,du,paye,reste,retard,etapes,st,pct:du?Math.min(100,paye/du*100):100}}
+function nokGroups(cf){const ids=cf?[cf]:classIds();const L=ids.flatMap(c=>statClasse(c).L.map(x=>({...x,cls:S.classes[c]}))).filter(x=>x.brut&&x.st!=='ok').map(x=>({...x,nb:x.etapes.filter(t=>t.paye>=t.du-0.001).length}));const by=(a,b)=>(a.cls?.nom||'').localeCompare(b.cls?.nom||'')||nomComplet(a.e).localeCompare(nomComplet(b.e));
+ return[{k:'none',t:'Rien payé',c:'bad',L:L.filter(x=>x.paye<=0.001).sort(by)},{k:'one',t:'Un mois payé',c:'warn',L:L.filter(x=>x.paye>0.001&&x.nb===1).sort(by)},{k:'part',t:'Une partie payée',c:'acc',L:L.filter(x=>x.paye>0.001&&x.nb!==1).sort(by)}]}
+function nokText(cf){const G=nokGroups(cf);return `${ECO().nom} · Élèves pas en ordre${cf?' · '+S.classes[cf]?.nom:''} · ${dfr(today())}\n`+G.map(g=>`\n${g.t.toUpperCase()} (${g.L.length})\n`+g.L.map((x,i)=>`${i+1}. ${nomComplet(x.e)} · ${(x.cls?.nom||'').replace(' année primaire',' année')} · payé ${fmtM(x.paye)} · reste ${fmtM(x.reste)}`).join('\n')).join('\n')}
+function nokSheet(){const cf=S.fCls&&classIds().includes(S.fCls)?S.fCls:'';const G=nokGroups(cf);
+ openSheet('Élèves pas en ordre',`<div class="stack"><p class="muted small" style="margin:0">${cf?h(S.classes[cf].nom):'Toute l’école'} · classés : rien payé, puis un mois payé, puis une partie payée.</p>
+ ${G.map(g=>`<div class="sec-h"><h3 class="h2" style="font-size:18px">${g.t} <span class="pill ${g.c}">${g.L.length}</span></h3></div>${g.L.length?`<div class="card list">${g.L.map((x,i)=>`<button class="li" data-act="pc-el" data-id="${h(x.e.id)}"><span class="ib num" style="font-size:13px">${i+1}</span><span class="grow"><span class="ttl" style="display:block">${h(nomComplet(x.e))}</span><span class="muted small num">${h((x.cls?.nom||'').replace(' année primaire',' année'))} · payé ${fmtM(x.paye)} · reste <b>${fmtM(x.reste)}</b></span></span></button>`).join('')}</div>`:'<p class="muted small" style="margin:0">Aucun élève.</p>'}`).join('')}
+ <button class="btn grad" data-act="pc-nok-share">Envoyer la liste (WhatsApp…)</button></div>`)}
 const STP={ok:['good','Soldé'],part:['acc','En cours'],late:['bad','En retard'],none:['warn','Rien payé'],nf:['','Frais non fixés']};
 function statClasse(cid){const es=elevesOf(cid);const L=es.map(e=>situation(e.id));return{es,L,du:sum(L.map(x=>x.du)),paye:sum(L.map(x=>x.paye)),reste:sum(L.map(x=>x.reste)),retard:L.filter(x=>x.st==='late').length,solde:L.filter(x=>x.st==='ok').length}}
 const pctBar=(p,cls='')=>`<div class="meter ${cls}"><i style="width:${Math.max(0,Math.min(100,p)).toFixed(1)}%"></i></div>`;
@@ -4300,6 +4307,7 @@ function vPerception(){
    <div class="pc-day3 num"><div><b>${new Set(auj.map(p=>p.eleveId)).size}</b><span>élève${new Set(auj.map(p=>p.eleveId)).size>1?'s ont':' a'} payé</span></div><div><b>${auj.length}</b><span>paiement${auj.length>1?'s':''}</span></div><div><b>${fmtM(mois.reduce((a,p)=>a+numM(p.montant),0))}</b><span>ce mois</span></div></div>
    <div class="btns"><button class="btn grad sm" data-act="pc-pay" data-id="">${ic('plus',16)} Enregistrer un paiement</button><button class="btn sm" data-act="pc-journal">${ic('cal',16)} Paiements du jour</button><button class="btn sm" data-act="pc-param">Monnaie : ${h(DEV())}</button></div>
   </section>
+  <button class="gcta" data-act="pc-nok" style="width:100%"><span class="grow"><b>Élèves pas en ordre</b><small class="muted" style="display:block">${(()=>{const g=nokGroups(f);return `${g[0].L.length} rien payé · ${g[1].L.length} un mois payé · ${g[2].L.length} une partie payée`})()}</small></span>${ic('chev',18)}</button>
   <section class="sec"><div class="sec-h"><h2 class="h2">Frais fixés par classe</h2></div>
    <div class="card list">${all.map(c=>{const t=totalClasse(c.cid);return `<button class="li" data-act="pc-frais" data-id="${h(c.cid)}"><span class="ib">${ic('book',20)}</span><span class="grow"><span class="ttl" style="display:block">${h(S.classes[c.cid].nom)}</span><span class="muted small num">${t?`${fmtM(t)} par élève · ${tranchesOf(c.cid).length} tranche${tranchesOf(c.cid).length>1?'s':''} · ${c.es.length} élèves`:'Touchez pour fixer les frais'}</span>${t?pctBar(c.du?c.paye/c.du*100:0):''}</span><span class="pc-r">${t?`<b class="num">${c.du?Math.round(c.paye/c.du*100):0} %</b><small>perçu</small>`:'<span class="pill warn">À fixer</span>'}</span></button>`}).join('')||'<div class="pad muted small">Créez d’abord des classes.</div>'}</div></section>
   <section class="sec"><div class="sec-h"><h2 class="h2">Élèves</h2><span class="muted small num">${rows.length}</span></div>
@@ -4931,6 +4939,8 @@ const A={
   rkey:b=>rapportSheet(S.rEl,b.dataset.v),
   ai:b=>aiRewrite(b.dataset.f,b.dataset.v),
   'pc-el':b=>eleveFinSheet(b.dataset.id),
+  'pc-nok':()=>nokSheet(),
+  'pc-nok-share':async()=>{const t=nokText(S.fCls&&classIds().includes(S.fCls)?S.fCls:'');try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Liste copiée : collez-la dans WhatsApp.')}catch(e){toast('Partage impossible sur ce téléphone.')}},
   'pcv-open':()=>prefSheet(),
   'pcv-toggle':()=>{try{if(percepOff())localStorage.removeItem(PCK);else localStorage.setItem(PCK,'1')}catch(e){}if(percepOff()&&(S.view==='perception'||S.view==='caisse'))S.view='gestion';prefSheet();render();toast(percepOff()?'Loyers masqués.':'Loyers affichés.')},
   'pc-pay':b=>paySheet(b.dataset.id||''),

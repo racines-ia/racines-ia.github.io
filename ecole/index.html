@@ -1629,6 +1629,7 @@ body.fs-on{overflow:hidden}
 @media (prefers-reduced-motion:reduce){#nfold,.nf-ic{transition:none!important;animation:none!important}}
 .rap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rap-card{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--card,#1d1130);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:10px;color:inherit}.rap-card img{width:100%;aspect-ratio:210/297;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.rap-card b{display:block;font-size:15px;line-height:1.25}
 .decl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.decl-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.decl-g label{display:flex;flex-direction:column;gap:3px}.decl-g small{opacity:.7;font-size:12px}.decl-g .w2{grid-column:1/-1;order:9}.decl-g .inp{padding:9px 11px;font-size:15px}
+.enf-wrap{display:flex;flex-direction:column;gap:14px}.enf-box{width:100%;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:#fff}.enf-sc{width:794px;transform-origin:top left}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -1651,7 +1652,7 @@ const POSTE_LBL={promoteur:'Promoteur',prefet:'Préfet',secretaire:'Secrétaire'
 function myPoste(){if(!isSec())return isDir()?'directeur':'enseignant';if(S.demo)return isDir()?(S.demoPoste||'promoteur'):'titulaire';const me=S.inscr[meId()];const src=me?.profil?S.inscr[me.profil]:me;return src?.poste||(isDir()?'prefet':'titulaire')}
 const VIEWS_P={secretaire:['accueil','eleves','perception','caisse'],etudes:['accueil','classes','classe','activite','eleves','palmsit','msgs','regjour','docs','fiche','fsuivi','comm','pensee'],discipline:['accueil','activite','eleves','presence','sante','classes','classe','msgs','regjour']};
 const PCK='clr-percep-off';const percepOff=()=>{try{return localStorage.getItem(PCK)==='1'}catch(e){return false}};
-function canView(v){if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='decl'||v==='rapports'}
+function canView(v){if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='decl'||v==='enafep'||v==='rapports'}
 const canStaff=()=>!isSec()?isDir():['promoteur','prefet'].includes(myPoste());
 function canEditPerson(p){if(!isSec())return isDir();const m=myPoste();if(m==='promoteur')return true;if(m==='prefet')return (p?.poste||'')!=='promoteur';return false}
 const posteOf=p=>p?.poste?POSTE_LBL[p.poste]:'';
@@ -1943,7 +1944,7 @@ function screen(){
   }
   if(!isDir()){const mine=mesClasses();if(!['prof','classe','msgs','disc','devoir','manuels','docs','fiche','fsuivi','comm','pensee'].includes(S.view)||(S.view==='classe'&&!mine.includes(S.cid))){S.view='prof';S.pid=meId()}if(S.view==='prof')S.pid=meId()}
   if(isDir()&&!canView(S.view))S.view='accueil';
-  return ({accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,decl:vDecl,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
+  return ({accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,decl:vDecl,enafep:vEnafep,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
 }
 function inscription(){return `<div class="card pad stack">
   <p class="muted small" style="margin:0">La direction verra votre demande et vous attribuera votre classe.</p>
@@ -1998,6 +1999,7 @@ function vClasse(){
   return `<div class="pf-page cl"><div class="prof wide">
    <header class="pf-top"><button class="pf-ic" data-act="go" data-v="${isDir()?'classes':'prof'}" aria-label="${isDir()?'Retour aux classes':'Retour à mon profil'}">${ic('back',22)}</button><b>La classe</b>${t0?`<button class="pf-ic" data-act="prof" data-id="${h(t0.id)}" aria-label="Voir le profil de l’enseignant">${ic('shield',20)}</button>`:'<span class="pf-ic ghost"></span>'}</header>
    ${S.demo?`<div class="pf-demo">${demoPill()}</div>`:''}
+   ${cid===six()?`<button class="gcta" data-act="go" data-v="enafep" style="margin:0 0 12px;width:100%"><span class="grow"><b>Liste déclarative ENAFEP</b><small class="muted" style="display:block">Aperçu de la fiche du ministère avec tous les élèves</small></span>${ic('chev',18)}</button>`:''}
    ${S.clCompact!==false?`<section class="clc"><${t0?`button data-act="prof" data-id="${h(t0.id)}" aria-label="Voir le profil de ${h(t0.nom)}"`:'div'} class="clc-ph">${photo}</${t0?'button':'div'}><div class="clc-in"><h1>${h(c.nom)}</h1><span>${t0?h(ts.map(t=>t.nom).join(', ')):'Aucun enseignant attribué'}</span><div class="clc-st num"><b>${es.length}</b> élèves · <b>${es.length-f}</b> G · <b>${f}</b> F · <b>${(c.cours||[]).length}</b> branches</div></div></section>`:`<section class="ticket g">
     <span class="t-chip">${ic('book',16)} ${h(degLabel(c))}</span>
     <div class="t-row"><div class="t-info"><small>Classe</small><h1>${h(c.nom)}</h1><span>Enseignant titulaire : ${t0?h(ts.map(t=>t.nom).join(', ')):'non attribué'}</span></div>
@@ -3093,7 +3095,7 @@ const declSort=L=>L.sort((a,b)=>[a.nom,a.postnom,a.prenom].join(' ').toUpperCase
 function vDecl(){const ids=classIds();const cid=ids.find(c=>/6/.test(c)||/6/.test(S.classes[c]?.nom||''))||ids[ids.length-1];const all=declSort(elevesOf(cid).map(e=>({...e})));const inc=all.filter(declMiss);const only=S.dInc!==false;S.declKeep=S.declKeep||{};const L=only?all.filter(e=>declMiss(e)||S.declKeep[e.id]):all;
  return band({back:'cdoc',home:true,kicker:'Documents du chef d’établissement',title:'Liste déclarative',sub:`${h(S.classes[cid]?.nom||'')} · ${all.length} élèves · ${inc.length} fiche${inc.length>1?'s':''} incomplète${inc.length>1?'s':''}`})+page(`<div class="stack">
  <div class="chips"><button class="chipb sm" data-act="decl-inc" data-v="1" aria-pressed="${only}">À compléter (${inc.length})</button><button class="chipb sm" data-act="decl-inc" data-v="0" aria-pressed="${!only}">Tous (${all.length})</button></div>
- <button class="btn grad" data-act="decl-pdf" data-v="${h(cid)}">${ic('doc',16)} Liste en PDF (A4)</button>
+ <button class="btn grad" data-act="go" data-v="enafep">${ic('doc',16)} Aperçu de la fiche ENAFEP</button>
  <p class="muted small" style="margin:0">Remplissez les cases de l’élève, puis touchez « Enregistrer » sous sa fiche.</p>
  ${L.length?L.map(e=>`<div class="card pad decl-c"><div class="decl-h"><b>${h(nomComplet(e))}</b>${declMiss(e)?'<span class="pill warn">Incomplet</span>':'<span class="pill good">Complet</span>'}</div><div class="decl-g">
   ${DECLF.map(([k,l])=>`<label class="${k==='obsDecl'?'w2':''}"><small>${l}</small><input class="inp" ${k==='dateNaissance'?'inputmode="numeric" placeholder="jj/mm/aaaa" maxlength="10"':''} data-decl="${h(e.id)}" data-k="${k}" value="${h(k==='dateNaissance'&&e[k]?e[k].split('-').reverse().join('/'):(e[k]||''))}"></label>`).join('')}
@@ -3106,6 +3108,53 @@ function declPaper(cid){const L=declSort(elevesOf(cid).map(e=>({...e})));const G
  ${L.map((e,i)=>`<tr style="background:${i%2?'#f6f1fc':'#fff'}">${[i+1,e.nom,e.postnom,e.prenom,e.sexe,e.lieuNaissance,d(e.dateNaissance),e.obsDecl].map(x=>`<td style="padding:4px 5px;border:1px solid #c9bbdc;height:18px">${h(x??'')}</td>`).join('')}</tr>`).join('')}</table>
  <div style="margin-top:10px;font-weight:700;font-size:12px">Garçons : ${G} &nbsp; Filles : ${F} &nbsp; Total : ${L.length}</div>
  <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px;text-align:center"><div style="width:220px">Le Titulaire<div style="height:50px"></div></div><div style="width:220px">Fait à Kinshasa, le ${dfr(today())}<br>Le Directeur<div style="height:50px"></div>${h(eco.chef||'')}</div></div></div>`}
+const ENF_CSS=`.enf-pg{width:794px;height:1123px;background:#fff;padding:26px 46px 22px;position:relative;font-family:Arial,Helvetica,sans-serif;color:#000;box-sizing:border-box;overflow:hidden}
+.enf-pg *{color:#000;box-sizing:border-box}
+.enf-hd{display:grid;grid-template-columns:262px 1fr;border:2.2px solid #000;border-bottom:0}
+.enf-hl{border-right:2.2px solid #000;text-align:center;padding:5px 6px 6px;font-size:10px;line-height:1.25;font-weight:900}
+.enf-hl .rd{font-family:"Times New Roman",serif;font-size:10.6px;white-space:nowrap}
+.enf-hl img{display:block;height:78px;width:auto;margin:5px auto 6px;filter:contrast(1.6)}
+.enf-hr{padding:6px 10px 6px 12px;font-family:Cambria,Georgia,serif;font-size:12.6px;font-weight:900}
+.enf-hr h2{margin:2px 0 4px;text-align:center;font-size:24px;font-weight:900}
+.enf-f{display:flex;gap:4px;align-items:baseline;line-height:1.55}.enf-f span{white-space:nowrap}.enf-f i{flex:1;white-space:pre;border-bottom:1.4px dotted #000;font-style:normal;font-family:Arial,sans-serif;font-size:12.4px;padding-left:4px;min-height:1.1em;line-height:1.1}
+.enf-f2{display:flex;gap:10px}.enf-f2>.enf-f{flex:1}
+.enf-pg table{width:100%;border-collapse:collapse;border:2.2px solid #000;table-layout:fixed}
+.enf-pg .enf-tt td{height:auto;font-family:Cambria,Georgia,serif;font-weight:900;font-size:16px;text-align:center;padding:1px 0;border-bottom:1.2px solid #000}
+.enf-pg th{font-size:12.3px;font-weight:900;padding:2px 4px;border:1.4px solid #000}
+.enf-pg td{border-left:1.4px solid #000;border-right:1.4px solid #000;border-bottom:1.2px solid #000;height:18.1px;font-size:11.4px;font-weight:700;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enf-pg td.n{text-align:center;font-size:12.3px;font-weight:900}.enf-pg td.c{text-align:center}
+.enf-p2 td{height:19.1px}
+.enf-ft{text-align:right;font-family:Cambria,Georgia,serif;font-weight:900;font-size:14.5px;margin-top:6px;line-height:1.5;padding-right:40px}`;
+function enfPages(L,info,arms){
+ const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const fake=p=>/^(.)\1+$/i.test(p||'');
+ const d=x=>x?x.split('-').reverse().join('/'):'';
+ const row=(e,n)=>`<tr><td class="n">${String(n).padStart(2,'0')}</td>${e?`<td>${E([e.nom,e.postnom,fake(e.prenom)?'':e.prenom].filter(Boolean).join(' '))}</td><td>${E(e.lieuNaissance)}</td><td class="c">${E(d(e.dateNaissance))}</td><td class="c">${E(e.sexe)}</td><td>${E(e.obsDecl)}</td>`:'<td></td><td></td><td></td><td></td><td></td>'}</tr>`;
+ const head=`<colgroup><col style="width:42px"><col><col style="width:128px"><col style="width:120px"><col style="width:50px"><col style="width:70px"></colgroup><tr><th>N°</th><th>Noms, Post Noms Et Prénoms</th><th>Lieu de naissance</th><th>Date de naissance</th><th>Sexe</th><th>Obs</th></tr>`;
+ const foot=`<div class="enf-ft">Fait à Kinshasa, le ${info.date||'......../ ............/202'}<br>Nom et signature du Chef d’Etablissement</div>`;
+ const F=(l,v)=>`<div class="enf-f"><span>${l}</span><i>${E(v)}</i></div>`;
+ const G=L.length,Fe=L.filter(e=>e.sexe==='F').length;
+ const rng=(a,b)=>{let s='';for(let n=a;n<=b;n++)s+=row(L[n-1],n);return s};
+ const pages=[`<div class="enf-pg"><div class="enf-hd"><div class="enf-hl"><div class="rd">REPUBLIQUE DEMOCRATIQUE DU CONGO</div>MINISTERE DE L’ENSEIGNEMENT PRIMAIRE,<br>SECONDAIRE ET TECHNIQUE<img src="${arms}" alt="Armoiries"><div>INSPECTION PRINCIPALE PROVINCIALE KINSHASA 1</div></div>
+ <div class="enf-hr"><h2>ENAFEP 202</h2>${F('Ecole :',info.ecole)}<div class="enf-f"><span>Niveau : Primaire</span></div>${F('Nombre de candidats GF :',`${G}\u2003\u2003F : ${Fe}`)}${F('N° d’arrêté d’agrément :',info.arrete)}${F('N° de notification du SG :',info.notif)}<div class="enf-f2">${F('Régime de gestion(2) :',info.regime)}${F('Code:',info.code)}</div>${F('Numéro de téléphone:',info.tel)}</div></div>
+ <table><tr class="enf-tt"><td colspan="6">LISTE DECLARATIVE DES CANDIDATS FINALISTES</td></tr>${head}${rng(1,43)}</table>${foot}</div>`];
+ const last=Math.max(95,G);for(let a=44;a<=last;a+=52)pages.push(`<div class="enf-pg enf-p2"><table>${head}${rng(a,a+51)}</table>${foot}</div>`);
+ return pages}
+const six=()=>classIds().find(c=>/6/.test(c)||/6/.test(S.classes[c]?.nom||''));
+function enfData(){const cid=six();const L=declSort(elevesOf(cid).map(e=>({...e})));const eco=ECO();const clr=eco.code==='CLR';
+ const info=Object.assign({ecole:clr?'EP LA RIVIÈRE (ID DINACOPE : 1071572)':eco.nom,arrete:clr?'N° MINEPSP/01130/2005 du 27/09/2005':'',notif:'',regime:clr?'CP':'',code:clr?'ECAJC':'',tel:clr?'0981476141':''},S.config?.enafep||{});return{cid,L,info}}
+function vEnafep(){const {L,info}=enfData();const pages=enfPages(L,info,'/ecole/docs/armoiries-rdc.png');const miss=L.filter(declMiss).length;setTimeout(enfFit,0);
+ return band({back:isDir()?'decl':'classe',home:true,kicker:'ENAFEP · 6e année',title:'Liste déclarative',sub:`Aperçu de la fiche du ministère · ${L.length} candidats${miss?` · ${miss} fiche${miss>1?'s':''} incomplète${miss>1?'s':''}`:''}`})+page(`<div class="stack"><style>${ENF_CSS}</style>
+ <div class="btns">${isDir()?`<button class="btn sm" data-act="go" data-v="decl">${ic('pen',16)} Compléter les fiches</button>`:''}<button class="btn grad sm" data-act="enf-pdf">${ic('doc',16)} PDF à imprimer</button></div>
+ <div class="enf-wrap">${pages.map(p=>`<div class="enf-box"><div class="enf-sc">${p}</div></div>`).join('')}</div></div>`)}
+function enfFit(){const w=document.querySelector('.enf-wrap');if(!w)return;const s=Math.min(1,w.clientWidth/794);w.querySelectorAll('.enf-box').forEach(b=>{b.style.height=1123*s+'px';b.firstChild.style.transform=`scale(${s})`})}
+addEventListener('resize',()=>enfFit());
+async function enfPDF(){const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(!dl){toast('Le partage n’est pas disponible ici.');return}
+ toast('Préparation du PDF…');try{await loadLibs()}catch(err){toast('Impossible de préparer le PDF. Vérifiez la connexion.');return}
+ const {L,info}=enfData();const host=document.createElement('div');host.style.cssText='position:fixed;left:-10000px;top:0';host.innerHTML=`<style>${ENF_CSS}</style>`+enfPages(L,info,'/ecole/docs/armoiries-rdc.png').join('');document.body.appendChild(host);
+ try{await Promise.all([...host.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4'});let n=0;
+  for(const pg of host.querySelectorAll('.enf-pg')){const cv=await html2canvas(pg,{scale:2,backgroundColor:'#ffffff'});if(n++)pdf.addPage();pdf.addImage(cv.toDataURL('image/jpeg',.93),'JPEG',0,0,210,297)}
+  await dl.save({filename:'Liste declarative ENAFEP - 6e annee.pdf',data:pdf.output('blob'),text:`*${ECO().nom}* · Liste déclarative ENAFEP · 6e année`});toast('PDF prêt.')}catch(err){if(err?.code!=='declined')toast('Le PDF n’a pas pu être créé.')}finally{host.remove()}}
 function vRapports(){const L=Object.entries(S.rapdir||{}).map(([id,r])=>({id,...r})).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  return band({back:'cdoc',home:true,kicker:'Documents du chef d’établissement',title:'Rapport de l’année scolaire',sub:'Rapports officiels de l’école · à feuilleter, imprimer ou envoyer'})+page(`<div class="stack">${L.length?`<div class="rap-grid">${L.map(r=>`<button class="rap-card" data-act="rap-open" data-id="${h(r.id)}"><img src="${h(r.cover||'')}" alt="" loading="lazy"><span><b>${h(r.titre)}</b><small class="muted">${r.pages?r.pages+' pages · ':''}Année ${h(r.annee||'')}</small></span></button>`).join('')}</div>`:'<div class="card empty"><h3>Aucun rapport</h3></div>'}<p class="muted small" style="margin:0">Ces rapports ne sont visibles que par la direction.</p></div>`)}
 /* ---------- Manuels : bibliothèque de livres PDF lus dans l'application ---------- */
@@ -4853,6 +4902,7 @@ const A={
     if(k==='dateNaissance'&&v){const m=v.replace(/[.\-\s]/g,'/').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);const dd=m&&new Date(+m[3],m[2]-1,+m[1]);if(!m||dd.getMonth()!==m[2]-1||+m[3]<1990||+m[3]>2026){toast('Date à écrire ainsi : 21/09/2015');t.focus();return}v=`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`}
     o[k]=v}
    b.disabled=true;S.declKeep=S.declKeep||{};S.declKeep[id]=1;try{await put('eleves',id,o);toast('Fiche de '+nomComplet(o)+' enregistrée.');const sc=scrollY;render();scrollTo(0,sc)}catch(err){b.disabled=false;toast('Enregistrement impossible. Vérifiez internet.')}},
+  'enf-pdf':()=>enfPDF(),
   'decl-inc':b=>{S.dInc=b.dataset.v==='1';render()},
   'decl-pdf':b=>{const c=b.dataset.v;htmlPDF(declPaper(c),794,`Liste declarative - ${S.classes[c]?.nom||c}.pdf`,`*${ECO().nom}* · Liste déclarative · ${S.classes[c]?.nom||''}`)},
   'rap-open':b=>rapOpen(b.dataset.id),

@@ -1904,7 +1904,7 @@ let pgKey=null,pgDir='fw';
 document.addEventListener('click',ev=>{const t=ev.target.closest?.('button,[data-act]');if(!t)return;pgDir=t.matches('[aria-label="Retour"],.rootbtn,[data-act=dv-back],[data-act=fs-close]')?'bk':t.closest('#nav')?'tab':'fw'},true);
 function pgAnim(){const k=S.view+'|'+(S.view==='classe'?S.ctab+'|'+S.cid:'')+'|'+(S.fEns||'')+'|'+(S.view==='fiche'?S.fk?.t:'');if(pgKey===null){pgKey=k;return}if(k===pgKey)return;pgKey=k;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const v=$('#view');v.classList.remove('pg-fw','pg-bk','pg-tab');void v.offsetWidth;v.classList.add('pg-'+pgDir);clearTimeout(pgAnim.t);pgAnim.t=setTimeout(()=>v.classList.remove('pg-fw','pg-bk','pg-tab'),900);pgDir='fw'}
-function render(){if(S.view==='decl'&&document.activeElement?.dataset?.decl){S.declPend=true;return}if(S.detFS&&!(S.view==='classe'&&((S.ctab==='palm'&&S.pVue==='det')||(S.ctab==='cotes'&&!S.cVie)))){S.detFS=false;document.documentElement.classList.remove('dfs-lock')}if(renderQ){cancelAnimationFrame(renderQ);renderQ=0}
+function render(){setTimeout(navSave,0);if(S.view==='decl'&&document.activeElement?.dataset?.decl){S.declPend=true;return}if(S.detFS&&!(S.view==='classe'&&((S.ctab==='palm'&&S.pVue==='det')||(S.ctab==='cotes'&&!S.cVie)))){S.detFS=false;document.documentElement.classList.remove('dfs-lock')}if(renderQ){cancelAnimationFrame(renderQ);renderQ=0}
   const key=S.view+'|'+S.ctab+'|'+S.cid;const prevSc={key:lastKey,pos:[...document.querySelectorAll('#view :is('+SCR+')')].map(el=>[el.scrollLeft,el.scrollTop])};
   const keep={};['regwrap','egridw'].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.scrollLeft});
   const ae=document.activeElement,aid=ae&&ae.id&&$('#view').contains(ae)?ae.id:null,selS=ae&&ae.selectionStart;
@@ -4787,7 +4787,7 @@ async function boot(){
   if(!db){demoData();if(location.hash==='#apercu-enseignant')startPreview();return}
   try{S.me.id=await user?.id()??null;S.me.dir=!!(await user?.canEdit())}catch(e){}
   const seen=new Set(),n=Object.keys(COLS).length;
-  const arrive=col=>{seen.add(col);if(!S.ready&&seen.size>=n){S.ready=true;lastMark();setTimeout(()=>{try{msgAlert();payAlert();discAlert();ficheAlert();setTimeout(()=>annonceAlert(),900);setTimeout(()=>{pushSubscribe(false);iosGuide();apkInvite();pushInvite()},3000)}catch(e){}},4000);if(location.hash==='#apercu-enseignant')startPreview();else render();introReady();setTimeout(autoClose,2500)}};
+  const arrive=col=>{seen.add(col);if(!S.ready&&seen.size>=n){S.ready=true;navRestore();lastMark();setTimeout(()=>{try{msgAlert();payAlert();discAlert();ficheAlert();setTimeout(()=>annonceAlert(),900);setTimeout(()=>{pushSubscribe(false);iosGuide();apkInvite();pushInvite()},3000)}catch(e){}},4000);if(location.hash==='#apercu-enseignant')startPreview();else render();introReady();setTimeout(autoClose,2500)}};
   for(const col of Object.keys(COLS)){
     db.collection(col).onSnapshot(snap=>{const m={};snap.docs.forEach(d=>m[d.id]=d.data());REAL[col]=m;if(S.sim)return;S[COLS[col]]=m;
       if(!S.ready)arrive(col);else onData(COLS[col])},
@@ -4800,6 +4800,10 @@ addEventListener('hashchange',()=>{if(location.hash==='#apercu-enseignant'&&S.re
 
 /* ---------- actions ---------- */
 function arm(btn){if(btn.classList.contains('armed'))return true;btn.classList.add('armed');btn.dataset.lbl=btn.textContent;btn.textContent=btn.dataset.armtxt||'Appuyez encore pour confirmer';setTimeout(()=>{if(btn.isConnected){btn.classList.remove('armed');btn.textContent=btn.dataset.lbl}},4000);return false}
+const NAVK=['view','cid','ctab','pid','pBack','tri','bTri','pKey','pVue','fCls','pFil','dInc','fDate','pDate','jDate','mCls','vEns','sCls','rMois'];
+function navSave(){if(S.demo||!S.ready)return;try{const o={t:Date.now(),y:scrollY};NAVK.forEach(k=>{if(S[k]!==undefined)o[k]=S[k]});sessionStorage.setItem('clr-nav',JSON.stringify(o));localStorage.setItem('clr-nav',JSON.stringify(o))}catch(e){}}
+function navRestore(){if(location.hash)return;try{const o=JSON.parse(sessionStorage.getItem('clr-nav')||localStorage.getItem('clr-nav')||'null');if(!o||Date.now()-o.t>6*3600e3||!o.view)return;NAVK.forEach(k=>{if(k in o)S[k]=o[k]});if(!canView(S.view))S.view='accueil';setTimeout(()=>scrollTo(0,o.y||0),350)}catch(e){}}
+addEventListener('pagehide',navSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)navSave()});
 function go(v){if(v==='prof'&&!isDir()){openProf(meId(),'prof');return}
   if(v==='visites0'){S.vEns='';S.vDraft=null;v='visites'}else if(v==='visites')S.vDraft=null;
   if(v==='maclasse'){const c=mesClasses()[0];if(c){S.cid=c;S.view='classe';S.ctab='appel'}render();scrollTo(0,0);return}

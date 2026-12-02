@@ -1628,6 +1628,7 @@ body.fs-on{overflow:hidden}
 .ios-sh{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--sunk);vertical-align:middle;color:#5aa9ff}
 @media (prefers-reduced-motion:reduce){#nfold,.nf-ic{transition:none!important;animation:none!important}}
 .rap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rap-card{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--card,#1d1130);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:10px;color:inherit}.rap-card img{width:100%;aspect-ratio:210/297;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.rap-card b{display:block;font-size:15px;line-height:1.25}
+.decl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.decl-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.decl-g label{display:flex;flex-direction:column;gap:3px}.decl-g small{opacity:.7;font-size:12px}.decl-g .w2{grid-column:1/-1}.decl-g .inp{padding:9px 11px;font-size:15px}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -1650,7 +1651,7 @@ const POSTE_LBL={promoteur:'Promoteur',prefet:'Préfet',secretaire:'Secrétaire'
 function myPoste(){if(!isSec())return isDir()?'directeur':'enseignant';if(S.demo)return isDir()?(S.demoPoste||'promoteur'):'titulaire';const me=S.inscr[meId()];const src=me?.profil?S.inscr[me.profil]:me;return src?.poste||(isDir()?'prefet':'titulaire')}
 const VIEWS_P={secretaire:['accueil','eleves','perception','caisse'],etudes:['accueil','classes','classe','activite','eleves','palmsit','msgs','regjour','docs','fiche','fsuivi','comm','pensee'],discipline:['accueil','activite','eleves','presence','sante','classes','classe','msgs','regjour']};
 const PCK='clr-percep-off';const percepOff=()=>{try{return localStorage.getItem(PCK)==='1'}catch(e){return false}};
-function canView(v){if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='rapports'}
+function canView(v){if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='decl'||v==='rapports'}
 const canStaff=()=>!isSec()?isDir():['promoteur','prefet'].includes(myPoste());
 function canEditPerson(p){if(!isSec())return isDir();const m=myPoste();if(m==='promoteur')return true;if(m==='prefet')return (p?.poste||'')!=='promoteur';return false}
 const posteOf=p=>p?.poste?POSTE_LBL[p.poste]:'';
@@ -1902,7 +1903,7 @@ let pgKey=null,pgDir='fw';
 document.addEventListener('click',ev=>{const t=ev.target.closest?.('button,[data-act]');if(!t)return;pgDir=t.matches('[aria-label="Retour"],.rootbtn,[data-act=dv-back],[data-act=fs-close]')?'bk':t.closest('#nav')?'tab':'fw'},true);
 function pgAnim(){const k=S.view+'|'+(S.view==='classe'?S.ctab+'|'+S.cid:'')+'|'+(S.fEns||'')+'|'+(S.view==='fiche'?S.fk?.t:'');if(pgKey===null){pgKey=k;return}if(k===pgKey)return;pgKey=k;
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const v=$('#view');v.classList.remove('pg-fw','pg-bk','pg-tab');void v.offsetWidth;v.classList.add('pg-'+pgDir);clearTimeout(pgAnim.t);pgAnim.t=setTimeout(()=>v.classList.remove('pg-fw','pg-bk','pg-tab'),900);pgDir='fw'}
-function render(){if(S.detFS&&!(S.view==='classe'&&((S.ctab==='palm'&&S.pVue==='det')||(S.ctab==='cotes'&&!S.cVie)))){S.detFS=false;document.documentElement.classList.remove('dfs-lock')}if(renderQ){cancelAnimationFrame(renderQ);renderQ=0}
+function render(){if(S.view==='decl'&&document.activeElement?.dataset?.decl){S.declPend=true;return}if(S.detFS&&!(S.view==='classe'&&((S.ctab==='palm'&&S.pVue==='det')||(S.ctab==='cotes'&&!S.cVie)))){S.detFS=false;document.documentElement.classList.remove('dfs-lock')}if(renderQ){cancelAnimationFrame(renderQ);renderQ=0}
   const key=S.view+'|'+S.ctab+'|'+S.cid;const prevSc={key:lastKey,pos:[...document.querySelectorAll('#view :is('+SCR+')')].map(el=>[el.scrollLeft,el.scrollTop])};
   const keep={};['regwrap','egridw'].forEach(id=>{const el=document.getElementById(id);if(el)keep[id]=el.scrollLeft});
   const ae=document.activeElement,aid=ae&&ae.id&&$('#view').contains(ae)?ae.id:null,selS=ae&&ae.selectionStart;
@@ -1942,7 +1943,7 @@ function screen(){
   }
   if(!isDir()){const mine=mesClasses();if(!['prof','classe','msgs','disc','devoir','manuels','docs','fiche','fsuivi','comm','pensee'].includes(S.view)||(S.view==='classe'&&!mine.includes(S.cid))){S.view='prof';S.pid=meId()}if(S.view==='prof')S.pid=meId()}
   if(isDir()&&!canView(S.view))S.view='accueil';
-  return ({accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
+  return ({accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,decl:vDecl,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
 }
 function inscription(){return `<div class="card pad stack">
   <p class="muted small" style="margin:0">La direction verra votre demande et vous attribuera votre classe.</p>
@@ -3078,12 +3079,34 @@ function vCdoc(){
    ${canView('comm')?C('comm','Communiqués','Écrivez un communiqué : il s’affiche en grand chez chaque enseignant dès qu’il ouvre l’école.'):''}
    ${canView('devall')?C('devall','Composition','Devoirs hebdomadaires, interrogations et examens de chaque classe, avec les copies de toute l’école à imprimer.'):''}
    ${canView('disc')?C('disc','Discipline du personnel'+(nd?` · ${nd} réponse${nd>1?'s':''} à lire`:''),'Demandes d’explication, blâmes, et suspension de l’accès d’un enseignant à l’application.'):''}
+   ${isDir()?C('decl','Liste déclarative des élèves','Par classe · compléter nom, prénom, naissance, observation · PDF'):''}
    ${isDir()?C('rapports','Rapport de l’année scolaire',`${Object.keys(S.rapdir||{}).length} rapport${Object.keys(S.rapdir||{}).length>1?'s':''} · à feuilleter, imprimer ou envoyer`):''}
    ${canView('visites')?C('visites0','Cahier de visite des classes'+(nv?` · ${nv} ce mois-ci`:''),'Fiche de visite de chaque classe, classée par enseignant et par jour, avec votre signature.'):''}
    ${canView('msgs')?C('','Remarques aux enseignants'+(nm?` · ${nm} réponse${nm>1?'s':''} à lire`:''),'Chaque jour : écrivez une suggestion ou une remarque à un enseignant. Il reçoit une notification et peut vous répondre.','mopen'):''}
    ${canView('presence')?C('presence','Cahier de présence',`Présence du personnel · aujourd’hui : ${np} présent${np>1?'s':''} sur ${L.length}`):''}
    ${isDir()?C('','Mes préférences','Affichage de l’application sur ce téléphone.','pcv-open'):''}</div>`)}
 function prefSheet(){const off=percepOff();openSheet('Mes préférences',`<div class="stack"><div class="card pad stack blkbar"><div style="display:flex;align-items:center;gap:12px"><div class="grow"><b>Loyers</b><small class="muted" style="display:block">${off?'Masqués sur ce téléphone.':'Visibles sur ce téléphone.'}</small></div><button class="bsw${off?'':' on'}" data-act="pcv-toggle" role="switch" aria-checked="${!off}" aria-label="Afficher les loyers"><i></i></button></div></div><p class="muted small" style="margin:0">Fermé : les loyers disparaissent de l’application sur ce téléphone. Rouvrez pour tout retrouver.</p></div>`)}
+
+const DECLF=[['nom','Nom'],['postnom','Post-nom'],['prenom','Prénom'],['lieuNaissance','Lieu de naissance'],['dateNaissance','Date de naissance'],['obsDecl','Observation']];
+const declMiss=e=>['nom','postnom','prenom','sexe','lieuNaissance','dateNaissance'].some(k=>!String(e[k]||'').trim());
+const declSort=L=>L.sort((a,b)=>[a.nom,a.postnom,a.prenom].join(' ').toUpperCase().localeCompare([b.nom,b.postnom,b.prenom].join(' ').toUpperCase()));
+function vDecl(){const ids=classIds();const cid=ids.includes(S.dCls)?S.dCls:ids[ids.length-1];const all=declSort(elevesOf(cid).map(e=>({...e})));const inc=all.filter(declMiss);const only=S.dInc!==false;S.declKeep=S.declKeep||{};const L=only?all.filter(e=>declMiss(e)||S.declKeep[e.id]):all;
+ return band({back:'cdoc',home:true,kicker:'Documents du chef d’établissement',title:'Liste déclarative',sub:`${h(S.classes[cid]?.nom||'')} · ${all.length} élèves · ${inc.length} fiche${inc.length>1?'s':''} incomplète${inc.length>1?'s':''}`})+page(`<div class="stack">
+ <div class="chips" role="group" aria-label="Classe">${ids.map(c=>`<button class="chipb" data-act="decl-cls" data-v="${h(c)}" aria-pressed="${c===cid}">${h(S.classes[c].nom.replace(' année primaire',''))}</button>`).join('')}</div>
+ <div class="chips"><button class="chipb sm" data-act="decl-inc" data-v="1" aria-pressed="${only}">À compléter (${inc.length})</button><button class="chipb sm" data-act="decl-inc" data-v="0" aria-pressed="${!only}">Tous (${all.length})</button></div>
+ <button class="btn grad" data-act="decl-pdf" data-v="${h(cid)}">${ic('doc',16)} Liste en PDF (A4)</button>
+ <p class="muted small" style="margin:0">Tapez directement dans les cases : chaque information est enregistrée dans la fiche de l’élève dès que vous quittez la case.</p>
+ ${L.length?L.map(e=>`<div class="card pad decl-c"><div class="decl-h"><b>${h(nomComplet(e))}</b>${declMiss(e)?'<span class="pill warn">Incomplet</span>':'<span class="pill good">Complet</span>'}</div><div class="decl-g">
+  ${DECLF.map(([k,l])=>`<label class="${k==='obsDecl'?'w2':''}"><small>${l}</small><input class="inp" ${k==='dateNaissance'?'type="date"':''} data-decl="${h(e.id)}" data-k="${k}" value="${h(e[k]||'')}"></label>`).join('')}
+  <label><small>Sexe</small><select class="inp" data-decl="${h(e.id)}" data-k="sexe"><option value=""></option><option ${e.sexe==='M'?'selected':''}>M</option><option ${e.sexe==='F'?'selected':''}>F</option></select></label></div></div>`).join(''):`<div class="card empty"><h3>Toutes les fiches sont complètes</h3></div>`}
+ </div>`)}
+function declPaper(cid){const L=declSort(elevesOf(cid).map(e=>({...e})));const G=L.filter(e=>e.sexe==='M').length,F=L.filter(e=>e.sexe==='F').length;const eco=ECO();const six=/6/.test(cid)&&eco.code==='CLR';const d=x=>x?x.split('-').reverse().join('/'):'';
+ const hd=six?`<div style="font-family:Anton;font-size:22px;color:#2b0f4e">ENAFEP ${ANNEE.slice(-4)}</div><table style="width:100%;font-size:12px;margin:6px 0 10px"><tr><td>École : <b>EP LA RIVIÈRE</b></td><td>ID DINACOPE : <b>1071572</b></td></tr><tr><td>Niveau : <b>Primaire</b></td><td>Nombre des candidats : GF : <b>${L.length}</b> &nbsp; F : <b>${F}</b></td></tr><tr><td colspan="2">N° d’arrêté d’agrément : <b>N° MINEPSP/01130/2005 du 27/09/2005</b></td></tr><tr><td>N° de notification : ..............................</td><td>Régime de gestion : <b>CP</b> &nbsp; Code : <b>ECAJC</b></td></tr><tr><td colspan="2">Numéro de téléphone : <b>0981476141</b></td></tr></table>`:`<div style="font-family:Anton;font-size:22px;color:#2b0f4e;text-transform:uppercase">${h(eco.nom)}</div>`;
+ return `<div style="font-family:Outfit,sans-serif;color:#1c1230;padding:28px 30px;background:#fff">${hd}<div style="text-align:center;font-family:Anton;font-size:20px;color:#2b0f4e;text-transform:uppercase;margin:6px 0 2px">Liste déclarative des ${six?'candidats':'élèves'}</div><div style="text-align:center;font-size:12px;margin-bottom:8px"><b>Classe : ${h(S.classes[cid]?.nom||'')}</b> · Année scolaire ${h(ANNEE)}</div>
+ <table style="width:100%;border-collapse:collapse;font-size:11px"><tr style="background:#2b0f4e;color:#fff">${['N°','Nom','Post-nom','Prénom','Sexe','Lieu de naissance','Date de naissance','Observation'].map(x=>`<th style="padding:5px;text-align:left;border:1px solid #2b0f4e">${x}</th>`).join('')}</tr>
+ ${L.map((e,i)=>`<tr style="background:${i%2?'#f6f1fc':'#fff'}">${[i+1,e.nom,e.postnom,e.prenom,e.sexe,e.lieuNaissance,d(e.dateNaissance),e.obsDecl].map(x=>`<td style="padding:4px 5px;border:1px solid #c9bbdc;height:18px">${h(x??'')}</td>`).join('')}</tr>`).join('')}</table>
+ <div style="margin-top:10px;font-weight:700;font-size:12px">Garçons : ${G} &nbsp; Filles : ${F} &nbsp; Total : ${L.length}</div>
+ <div style="display:flex;justify-content:space-between;margin-top:24px;font-size:12px;text-align:center"><div style="width:220px">Le Titulaire<div style="height:50px"></div></div><div style="width:220px">Fait à Kinshasa, le ${dfr(today())}<br>Le Directeur<div style="height:50px"></div>${h(eco.chef||'')}</div></div></div>`}
 function vRapports(){const L=Object.entries(S.rapdir||{}).map(([id,r])=>({id,...r})).sort((a,b)=>(b.at||'').localeCompare(a.at||''));
  return band({back:'cdoc',home:true,kicker:'Documents du chef d’établissement',title:'Rapport de l’année scolaire',sub:'Rapports officiels de l’école · à feuilleter, imprimer ou envoyer'})+page(`<div class="stack">${L.length?`<div class="rap-grid">${L.map(r=>`<button class="rap-card" data-act="rap-open" data-id="${h(r.id)}"><img src="${h(r.cover||'')}" alt="" loading="lazy"><span><b>${h(r.titre)}</b><small class="muted">${r.pages?r.pages+' pages · ':''}Année ${h(r.annee||'')}</small></span></button>`).join('')}</div>`:'<div class="card empty"><h3>Aucun rapport</h3></div>'}<p class="muted small" style="margin:0">Ces rapports ne sont visibles que par la direction.</p></div>`)}
 /* ---------- Manuels : bibliothèque de livres PDF lus dans l'application ---------- */
@@ -3170,6 +3193,8 @@ async function pvLayout(){const sc=document.getElementById('pv-sc');if(!sc||!PV.
 async function pvRender(el){if(el.dataset.ok)return;el.dataset.ok='1';try{const pg=await PV.doc.getPage(+el.dataset.n);const v0=pg.getViewport({scale:1});const dpr=Math.min(2,window.devicePixelRatio||1);const vp=pg.getViewport({scale:el.clientWidth/v0.width*dpr});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;el.innerHTML='';el.appendChild(cv)}catch(e){delete el.dataset.ok}}
 function pvClose(){PV.io&&PV.io.disconnect();PV.doc&&PV.doc.destroy&&PV.doc.destroy();PV.doc=null;document.getElementById('pdfv')?.remove();document.documentElement.classList.remove('dfs-lock')}
 document.addEventListener('input',ev=>{if(ev.target.id==='man-q'){S.mQ=ev.target.value;const sc=scrollY;render();const i=document.getElementById('man-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}scrollTo(0,sc)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t.dataset||!t.dataset.decl)return;const id=t.dataset.decl,k=t.dataset.k;const e=S.eleves[id];if(!e||!isDir())return;let v=t.value.trim();if(['nom','postnom'].includes(k))v=v.toUpperCase();S.declKeep=S.declKeep||{};S.declKeep[id]=1;put('eleves',id,{...e,[k]:v}).then(()=>toast('Enregistré.'))});
+document.addEventListener('focusout',ev=>{if(!ev.target?.dataset?.decl)return;setTimeout(()=>{if(S.declPend&&!document.activeElement?.dataset?.decl){S.declPend=false;const sc=scrollY;render();scrollTo(0,sc)}},150)});
 document.addEventListener('change',ev=>{if(ev.target.dataset?.act==='man-cls'){S.mCls=ev.target.value;render()}});
 document.addEventListener('change',ev=>{if(ev.target.id==='fsens'){S.fSuiviE=ev.target.value;render()}});
 /* ---------- Banque d'illustrations (dessins au trait, pour l'impression en noir et blanc) ---------- */
@@ -4823,6 +4848,9 @@ const A={
   'pv-share':async b=>{const m=pvItem();if(!m)return;b.disabled=true;try{const bl=m.key?new Blob([await pvBytes(m)],{type:'application/pdf'}):await (async()=>{const url=/^(\/|https:)/.test(m.path)?m.path:S.demo?(S.demoPdf||{})[m.path]:await (await claude.use('manuels')).url(m.path);return await (await fetch(url)).blob()})();const f=new File([bl],(m.titre||'document').replace(/[\\/:*?"<>|]+/g,' ').trim()+'.pdf',{type:'application/pdf'});
    if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f],title:m.titre});else{const a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=f.name;document.body.appendChild(a);a.click();a.remove();toast('Fichier enregistré : ouvrez-le pour l’imprimer.')}}catch(e){if(e?.name!=='AbortError')toast('Envoi impossible pour le moment.')}b.disabled=false},
   'pv-close':()=>pvClose(),
+  'decl-cls':b=>{S.dCls=b.dataset.v;S.declKeep={};render()},
+  'decl-inc':b=>{S.dInc=b.dataset.v==='1';render()},
+  'decl-pdf':b=>{const c=b.dataset.v;htmlPDF(declPaper(c),794,`Liste declarative - ${S.classes[c]?.nom||c}.pdf`,`*${ECO().nom}* · Liste déclarative · ${S.classes[c]?.nom||''}`)},
   'rap-open':b=>rapOpen(b.dataset.id),
   'pv-zoom':b=>{PV.z=Math.min(3,Math.max(1,PV.z+(+b.dataset.v)*.5));pvShow()},
   'pv-go':b=>pvFlip(+b.dataset.v),

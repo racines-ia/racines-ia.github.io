@@ -1630,6 +1630,15 @@ body.fs-on{overflow:hidden}
 .rap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.rap-card{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--card,#1d1130);border:1px solid rgba(255,255,255,.08);border-radius:18px;padding:10px;color:inherit}.rap-card img{width:100%;aspect-ratio:210/297;object-fit:cover;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.35)}.rap-card b{display:block;font-size:15px;line-height:1.25}
 .decl-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.decl-g{display:grid;grid-template-columns:1fr 1fr;gap:8px}.decl-g label{display:flex;flex-direction:column;gap:3px}.decl-g small{opacity:.7;font-size:12px}.decl-g .w2{grid-column:1/-1;order:9}.decl-g .inp{padding:9px 11px;font-size:15px}
 .enf-wrap{display:flex;flex-direction:column;gap:14px}.enf-box{width:100%;overflow:hidden;border-radius:6px;box-shadow:0 6px 20px rgba(0,0,0,.35);background:#fff}.enf-sc{width:794px;transform-origin:top left}
+.dvp{padding:18px 30px 20px}.dvp .dvq{padding:4px 0 5px}.dvp .dvq-h{gap:7px}.dvp .dvq-h p{font-size:12.5px;line-height:1.35;padding-top:1px}
+.dvp .dvn{width:19px;height:19px;font-size:10.5px;border-width:1.2px}.dvp .dv-pts{font-size:10.5px;padding-top:2px}
+.dvp .dvl{height:19px;margin-left:26px}.dvp .dvbox{margin:5px 0 0 26px;border-radius:8px}
+.dvp .dvch{font-size:12px;gap:4px 16px;margin:5px 0 0 26px}.dvp .dvch i,.dvp .dvcp i{width:12px;height:12px}
+.dvp .dvchp{gap:7px;margin:5px 0 0 26px}.dvp .dvcp{width:98px;padding:5px 4px 4px;border-radius:9px}.dvp .dvcp img{width:52px;height:52px}.dvp .dvcp b{font-size:11px}
+.dvp .dvi img{width:66px;height:66px}.dvp .dvq-u{padding:3px 0 1px 26px}
+.dvp .dvp-br{margin:9px 0 0}.dvp .dvp-br b{font-size:15px}.dvp .dvp-br span{font-size:10.5px;padding:1px 8px}
+.dvp .dvp-ft{padding-top:10px;gap:10px}.dvp .dvp-ft div{min-height:48px;padding:5px 10px;border-radius:9px}.dvp .dvp-ft b{font-size:13px;margin-top:6px}
+.dvp .dvp-meta{margin-top:7px}.dvp .dvp-meta span{padding:4px 10px}.dvp .dvp-meta b{font-size:12px}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -3275,7 +3284,7 @@ function dvPaper(d,e,ed){const E=ECO();const cls=S.classes[d.classeId];const tot
    const box=x=>ed?`<i class="${q.bon===x.j?'ok':''}" data-act="dv-bon" data-i="${i}" data-j="${x.j}" title="Bonne réponse (pas imprimée)"></i>`:'<i></i>';
    ans=pic?`<div class="dvchp">${C.map((x,k)=>`<div class="dvcp">${x.im?`<span${ed?` data-act="il-open" data-i="${i}" data-j="${x.j}"`:''}>${ilImg(x.im)}</span>`:ed?`<button class="dv-ui sm" data-act="il-open" data-i="${i}" data-j="${x.j}">+ dessin</button>`:''}${ed||x.c.trim()?`<b>${ce('ch',x.c,'Réponse',`data-i="${i}" data-j="${x.j}"`)}</b>`:''}<span>${box(x)}${'abcdefgh'[k]}</span></div>`).join('')}</div>`
     :`<div class="dvch">${C.map((x,k)=>`<span>${box(x)}<em>${'abcdefgh'[k]})</em> ${ce('ch',x.c,'Réponse '+'abcdefgh'[k],`data-i="${i}" data-j="${x.j}"`)}</span>`).join('')}</div>`}
-  else ans=q.rep==='cadre'?`<div class="dvbox" style="height:${Math.max(2,+q.lig||3)*32}px"></div>`:'<div class="dvl"></div>'.repeat(Math.max(1,+q.lig||3));
+  else ans=q.rep==='cadre'?`<div class="dvbox" style="height:${Math.max(2,+q.lig||3)*20}px"></div>`:'<div class="dvl"></div>'.repeat(Math.max(1,+q.lig||3));
   const im=ill(q,i);const side=im&&q.img.pos!=='dessous';
   return `<div class="dvq${ed&&S.dvSel===i?' sel':''}"${ed?` data-qi="${i}"`:''}>${side?`<div class="dvq-s"><div class="dvq-m">${head}${ans}</div>${im}</div>`:`${head}${im?`<div class="dvq-u">${im}</div>`:''}${ans}`}</div>`};
  const G=dvGroupsI(d);
@@ -3313,7 +3322,7 @@ function vDevoir(){const d=S.dv;if(!d){S.view='classe';return screen()}const cls
   <footer class="dved-bar" id="dvbar">${dvBar()}</footer>
   ${d.id&&S.devoirs[d.id]?'':''}</div>`}
 /* ---------- pages A4 : la feuille de composition est découpée en vraies pages ---------- */
-const DVPH=1123,DVTOP=22,DVBOT=26;
+const DVPH=1123,DVTOP=18,DVBOT=20;
 function dvPaginate(root,ed){if(!root)return 1;root._brk=[];root.querySelectorAll('.dv-pb').forEach(x=>x.remove());const z=root.style.zoom;root.style.zoom='1';root.style.minHeight=DVPH+'px';
  const T0=()=>root.getBoundingClientRect().top;
  const blocks=[...root.querySelectorAll(':scope>.dvp-top,:scope>.dvp-h,:scope>.dvp-meta,:scope>.dvp-cons,:scope>.dvp-q>*')];let page=1;

@@ -1706,8 +1706,8 @@ const APPRE=[['','—'],['E','E · Élite'],['TB','TB · Très bien'],['B','B ·
 
 const JOURS=['D','L','M','M','J','V','S'];
 const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
-const COLS={classes:'classes',affectations:'affect',inscriptions:'inscr',eleves:'eleves',notes:'notes',registres:'regs',appel:'appel',config:'config',journal:'journal',signatures:'sigs',personnel:'agents',presence:'presence',rapports:'rapports',sante:'sante',frais:'frais',paiements:'paiem',messages:'msgs',devoirs:'devoirs',manuels:'manuels',visites:'visites',rapdir:'rapdir',fiches:'fiches',communiques:'communiques',pensees:'pensees',comvus:'comvus'};
-const S={rapdir:{},communiques:{},pensees:{},comvus:{},commEd:null,fiches:{},fDate:'',fEns:'',fk:null,fDraft:null,fAvis:'',manuels:{},visites:{},vEns:'',vDraft:null,ready:false,demo:false,sim:false,demoRole:'dir',me:{id:null,dir:false},classes:{},affect:{},inscr:{},eleves:{},notes:{},regs:{},appel:{},config:{},journal:{},sigs:{},agents:{},presence:{},rapports:{},sante:{},frais:{},paiem:{},msgs:{},devoirs:{},mEns:'',pq:'',pFil:'tous',jDate:'',sq:'',sCls:'',rMois:'',rEl:'',pDate:'',pKey:'t1',pVue:'cl',fAct:'',seenAt:'',
+const COLS={classes:'classes',affectations:'affect',inscriptions:'inscr',eleves:'eleves',notes:'notes',registres:'regs',appel:'appel',config:'config',journal:'journal',signatures:'sigs',personnel:'agents',presence:'presence',rapports:'rapports',sante:'sante',frais:'frais',paiements:'paiem',messages:'msgs',devoirs:'devoirs',manuels:'manuels',visites:'visites',rapdir:'rapdir',activites:'activites',actpay:'actpay',fiches:'fiches',communiques:'communiques',pensees:'pensees',comvus:'comvus'};
+const S={activites:{},actpay:{},rapdir:{},communiques:{},pensees:{},comvus:{},commEd:null,fiches:{},fDate:'',fEns:'',fk:null,fDraft:null,fAvis:'',manuels:{},visites:{},vEns:'',vDraft:null,ready:false,demo:false,sim:false,demoRole:'dir',me:{id:null,dir:false},classes:{},affect:{},inscr:{},eleves:{},notes:{},regs:{},appel:{},config:{},journal:{},sigs:{},agents:{},presence:{},rapports:{},sante:{},frais:{},paiem:{},msgs:{},devoirs:{},mEns:'',pq:'',pFil:'tous',jDate:'',sq:'',sCls:'',rMois:'',rEl:'',pDate:'',pKey:'t1',pVue:'cl',fAct:'',seenAt:'',
   view:'accueil',pid:'',pBack:'',cid:'',ctab:'appel',tri:'t1',cours:'',sel:'',vieMode:'app',bTri:'t1',q:'',gq:'',fCls:'',aReg:'',aVue:'reg',aMois:''};
 let db=null,user=null;
 
@@ -3250,6 +3250,7 @@ async function pvLayout(){const sc=document.getElementById('pv-sc');if(!sc||!PV.
 async function pvRender(el){if(el.dataset.ok)return;el.dataset.ok='1';try{const pg=await PV.doc.getPage(+el.dataset.n);const v0=pg.getViewport({scale:1});const dpr=Math.min(2,window.devicePixelRatio||1);const vp=pg.getViewport({scale:el.clientWidth/v0.width*dpr});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;el.innerHTML='';el.appendChild(cv)}catch(e){delete el.dataset.ok}}
 function pvClose(){PV.io&&PV.io.disconnect();PV.doc&&PV.doc.destroy&&PV.doc.destroy();PV.doc=null;document.getElementById('pdfv')?.remove();document.documentElement.classList.remove('dfs-lock')}
 document.addEventListener('input',ev=>{if(ev.target.id==='man-q'){S.mQ=ev.target.value;const sc=scrollY;render();const i=document.getElementById('man-q');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}scrollTo(0,sc)}});
+document.addEventListener('input',ev=>{if(ev.target?.id==='aq'){S.aq=ev.target.value;const p=ev.target.selectionStart;render();const n=document.getElementById('aq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t?.dataset?.decl){S.declDraft=S.declDraft||{};(S.declDraft[t.dataset.decl]=S.declDraft[t.dataset.decl]||{})[t.dataset.k]=t.value}});
 document.addEventListener('change',ev=>{const t=ev.target;if(t?.dataset?.decl&&t.tagName==='SELECT'){S.declDraft=S.declDraft||{};(S.declDraft[t.dataset.decl]=S.declDraft[t.dataset.decl]||{}).sexe=t.value}});
 document.addEventListener('input',ev=>{const t=ev.target;if(t?.dataset?.k!=='dateNaissance'||!t.dataset.decl||ev.inputType?.startsWith('delete'))return;let d=t.value.replace(/\D/g,'').slice(0,8);t.value=d.length>4?d.slice(0,2)+'/'+d.slice(2,4)+'/'+d.slice(4):d.length>2?d.slice(0,2)+'/'+d.slice(2):d});
@@ -4385,7 +4386,9 @@ function vPerception(){
  const rows=(f?[all.find(x=>x.cid===f)]:all).flatMap(c=>c.L.map(x=>({...x,cls:S.classes[c.cid]}))).filter(x=>(!q||nomComplet(x.e).toLowerCase().includes(q))&&(fil==='tous'||(fil==='late'&&x.st==='late')||(fil==='ordre'&&x.brut&&x.paye>0.001&&x.retard<=0.001)||(fil==='none'&&x.st==='none')||(fil==='ok'&&x.st==='ok')||(fil==='part'&&x.st==='part')));
  const trChips=x=>`<span class="pc-tr" aria-label="Tranches">${x.etapes.map((t,i)=>{const ok=t.paye>=t.du-0.001,part=!ok&&t.paye>0.001,late=!ok&&t.echeance&&t.echeance<=td;return `<i class="${ok?'ok':part?'part':late?'late':''}" title="${h(t.nom)}">${ok?'✓':i+1}</i>`}).join('')}</span>`;
  const li=x=>{const [pc,pl]=STP[x.st];const nb=x.etapes.filter(t=>t.paye>=t.du-0.001).length;return `<button class="li pc-li" data-act="pc-el" data-id="${h(x.e.id)}">${avEl(x.e)}<span class="grow"><span class="pc-top"><span class="ttl">${h(nomComplet(x.e))}</span><span class="pill ${pc}">${pl}</span></span><span class="muted small num" style="display:block">${f?'':h((x.cls?.nom||'').replace(' année primaire',' année'))+' · '}${x.brut?`payé <b class="pc-pay">${fmtM(x.paye)}</b> sur ${fmtM(x.du)}`:'frais de la classe non fixés'}</span>${x.brut?trChips(x)+`<span class="muted small num" style="display:block">${nb} tranche${nb>1?'s':''} finie${nb>1?'s':''} sur ${x.etapes.length}</span>`:''}</span></button>`};
- return band({back:'gestion',kicker:'Direction',title:'Perception',sub:`Frais scolaires · ${ANNEE}`})+page(`
+ const PT=`<div class="chips pc-part" role="tablist"><button class="chipb" data-act="pc-part" data-v="min" aria-pressed="${S.pPart!=='act'}">Frais mensuels</button><button class="chipb" data-act="pc-part" data-v="act" aria-pressed="${S.pPart==='act'}">Activités spéciales</button></div>`;
+ if(S.pPart==='act')return band({back:'gestion',kicker:'Direction',title:'Perception',sub:`Activités spéciales · ${ANNEE}`})+page(`<div class="stack">${PT}${vActivites()}</div>`);
+ return band({back:'gestion',kicker:'Direction',title:'Perception',sub:`Frais mensuels (minerval) · ${ANNEE}`})+page(`${PT}
   <section class="card pad stack pc-sum">
    <div class="pc-day"><div><small>Perception du jour · ${h(dfr(td))}</small><b class="num">${fmtM(auj.reduce((a,p)=>a+numM(p.montant),0))}</b></div><span class="ib g">${ic('money',22)}</span></div>
    <div class="pc-day3 num"><div><b>${new Set(auj.map(p=>p.eleveId)).size}</b><span>élève${new Set(auj.map(p=>p.eleveId)).size>1?'s ont':' a'} payé</span></div><div><b>${auj.length}</b><span>paiement${auj.length>1?'s':''}</span></div><div><b>${fmtM(mois.reduce((a,p)=>a+numM(p.montant),0))}</b><span>ce mois</span></div></div>
@@ -4400,6 +4403,41 @@ function vPerception(){
    ${fil==='late'&&rows.length?`<button class="btn sm" data-act="pc-relances">${ic('bell',16)} Copier la liste des retards pour WhatsApp</button>`:''}
    <div class="card list">${rows.map(li).join('')||'<div class="pad muted small">Aucun élève.</div>'}</div></section>`);
 }
+
+/* ---------- Activités spéciales (journée culturelle…) ---------- */
+const fmtFC=n=>NF2.format(Math.round(+n||0)).replace(/ | /g,' ')+' FC';
+const actPays=aid=>Object.entries(S.actpay||{}).map(([id,p])=>({id,...p})).filter(p=>p.actId===aid);
+function actStat(aid){const a=S.activites[aid];const m=numM(a?.montant);const P=actPays(aid);const by={};P.forEach(p=>{by[p.eleveId]=(by[p.eleveId]||0)+numM(p.montant)});
+ const L=classIds().flatMap(c=>elevesOf(c).filter(e=>!(typeof blk==='function'&&blk(e.id))).map(e=>{const pa=by[e.id]||0;return{e,cls:S.classes[c],cid:c,paye:pa,reste:Math.max(0,m-pa),st:pa>=m-0.001&&m>0?'ok':pa>0.001?'part':'none'}}));
+ return{a,m,L,P,perc:P.reduce((x,p)=>x+numM(p.montant),0)}}
+function vActivites(){const A=Object.entries(S.activites||{}).map(([id,a])=>({id,...a})).sort((x,y)=>(y.date||'').localeCompare(x.date||''));
+ if(S.actId&&S.activites[S.actId])return vActDetail(S.actId);
+ return `<section class="sec"><div class="sec-h"><h2 class="h2">Activités spéciales</h2><button class="btn sm" data-act="act-new">${ic('plus',16)} Nouvelle activité</button></div>
+ ${A.length?`<div class="card list">${A.map(a=>{const s=actStat(a.id);const nOk=s.L.filter(x=>x.st==='ok').length;const att=s.m*s.L.length;return `<button class="li" data-act="act-open" data-id="${h(a.id)}"><span class="ib g">${ic('spark',20)}</span><span class="grow"><span class="ttl" style="display:block">${h(a.titre)}</span><span class="muted small num">${fmtFC(s.m)} par élève · ${nOk} sur ${s.L.length} en ordre</span>${pctBar(att?s.perc/att*100:0)}</span><span class="pc-r"><b class="num">${fmtFC(s.perc)}</b><small>perçu</small></span></button>`}).join('')}</div>`:'<div class="card empty"><h3>Aucune activité</h3><p class="muted">Créez une activité : journée culturelle, excursion, fête…</p></div>'}</section>`}
+function vActDetail(aid){const s=actStat(aid);const a=s.a;const ids=classIds();const f=S.aCls&&ids.includes(S.aCls)?S.aCls:'';const fil=S.aFil||'tous';const q=(S.aq||'').trim().toLowerCase();
+ const att=s.m*s.L.length;const nOk=s.L.filter(x=>x.st==='ok').length,nPa=s.L.filter(x=>x.st==='part').length,nNo=s.L.filter(x=>x.st==='none').length;
+ const rows=s.L.filter(x=>(!f||x.cid===f)&&(fil==='tous'||x.st===fil)&&(!q||nomComplet(x.e).toLowerCase().includes(q)));
+ const ST={ok:['good','Payé'],part:['warn','Partiel'],none:['bad','Rien payé']};
+ return `<button class="btn sm" data-act="act-back" style="align-self:flex-start">${ic('left',16)} Toutes les activités</button>
+ <section class="card pad stack pc-sum"><div class="pc-day"><div><small>${h(a.titre)} · ${fmtFC(s.m)} par élève</small><b class="num">${fmtFC(s.perc)}</b></div><span class="ib g">${ic('spark',22)}</span></div>
+  ${pctBar(att?s.perc/att*100:0)}<div class="muted small num">Attendu : ${fmtFC(att)} pour ${s.L.length} élèves · reste ${fmtFC(Math.max(0,att-s.perc))}</div>
+  <div class="pc-day3 num"><div><b>${nOk}</b><span>payé${nOk>1?'s':''}</span></div><div><b>${nPa}</b><span>partiel${nPa>1?'s':''}</span></div><div><b>${nNo}</b><span>rien payé</span></div></div>
+  <div class="btns"><button class="btn grad sm" data-act="act-share" data-id="${h(aid)}">${ic('phone',16)} Envoyer la situation</button><button class="btn sm" data-act="act-edit" data-id="${h(aid)}">Modifier l’activité</button></div></section>
+ <section class="sec"><div class="sec-h"><h2 class="h2">Élèves</h2><span class="muted small num">${rows.length}</span></div>
+  <div class="chips" role="group" aria-label="Classe"><button class="chipb" data-act="act-cls" data-v="" aria-pressed="${!f}">Toutes</button>${ids.map(c=>`<button class="chipb" data-act="act-cls" data-v="${h(c)}" aria-pressed="${f===c}">${h(S.classes[c].nom.replace(' année primaire',''))}</button>`).join('')}</div>
+  <div class="chips" role="group" aria-label="Situation">${[['tous','Tous'],['none','Rien payé'],['part','Partiel'],['ok','Payé']].map(([k,l])=>`<button class="chipb sm" data-act="act-fil" data-v="${k}" aria-pressed="${fil===k}">${l}</button>`).join('')}</div>
+  <input class="inp" id="aq" type="search" value="${h(S.aq||'')}" placeholder="Chercher un élève…" aria-label="Chercher un élève">
+  <div class="card list">${rows.map(x=>`<button class="li pc-li" data-act="act-el" data-id="${h(x.e.id)}">${avEl(x.e)}<span class="grow"><span class="pc-top"><span class="ttl">${h(nomComplet(x.e))}</span><span class="pill ${ST[x.st][0]}">${ST[x.st][1]}</span></span><span class="muted small num" style="display:block">${f?'':h((x.cls?.nom||'').replace(' année primaire',' année'))+' · '}payé <b class="pc-pay">${fmtFC(x.paye)}</b> sur ${fmtFC(s.m)}</span></span></button>`).join('')||'<div class="pad muted small">Aucun élève.</div>'}</div></section>`}
+function actElSheet(eid){const aid=S.actId;const s=actStat(aid);const x=s.L.find(r=>r.e.id===eid);if(!x)return;const P=s.P.filter(p=>p.eleveId===eid).sort((a,b)=>(a.at||'').localeCompare(b.at||''));
+ openSheet(nomComplet(x.e),`<div class="stack"><div class="muted small">${h(x.cls?.nom||'')} · ${h(s.a.titre)}</div>
+ <div class="card pad"><b class="num">${fmtFC(x.paye)}</b> payé sur ${fmtFC(s.m)} · reste <b class="num">${fmtFC(x.reste)}</b></div>
+ ${P.length?`<div class="card list">${P.map(p=>`<div class="li"><span class="grow"><span class="ttl num">${fmtFC(p.montant)}</span><span class="muted small" style="display:block">${h(dfr(p.date||''))}</span></span><button class="btn sm" data-act="act-pdel" data-id="${h(p.id)}" data-e="${h(eid)}" data-armtxt="Supprimer ?">Supprimer</button></div>`).join('')}</div>`:''}
+ ${x.reste>0?`<form id="f-actpay" class="stack" data-e="${h(eid)}"><label class="field"><span>Montant reçu (FC)</span><input class="inp" name="m" inputmode="numeric" value="${x.reste}" required></label><button class="btn grad">${ic('check',16)} Enregistrer la contribution</button></form>`:'<div class="pill good" style="align-self:flex-start">En ordre pour cette activité</div>'}</div>`)}
+function actEditSheet(aid){const a=aid?S.activites[aid]:{titre:'',montant:'',date:today()};
+ openSheet(aid?'Modifier l’activité':'Nouvelle activité',`<form id="f-act" class="stack" data-id="${h(aid||'')}"><label class="field"><span>Nom de l’activité</span><input class="inp" name="t" value="${h(a.titre||'')}" placeholder="Ex. Journée culturelle" required></label><label class="field"><span>Contribution par élève (FC)</span><input class="inp" name="m" inputmode="numeric" value="${h(a.montant||'')}" required></label><label class="field"><span>Date</span><input class="inp" type="date" name="d" value="${h(a.date||today())}"></label><button class="btn grad">${ic('check',16)} Enregistrer</button></form>`)}
+function actText(aid){const s=actStat(aid);const G={none:'RIEN PAYÉ',part:'PAIEMENT PARTIEL',ok:'EN ORDRE'};
+ return `${ECO().nom} · ${s.a.titre}\nContribution : ${fmtFC(s.m)} par élève · perçu ${fmtFC(s.perc)}\n`+['none','part','ok'].map(k=>{const L=s.L.filter(x=>x.st===k);return `\n${G[k]} (${L.length})\n`+L.map((x,i)=>`${i+1}. ${nomComplet(x.e)} · ${(x.cls?.nom||'').replace(' année primaire',' année')}${k==='part'?` · payé ${fmtFC(x.paye)}`:''}`).join('\n')}).join('\n')}
+
 /* ---------- Paiements du jour : rapport journalier de la perception ---------- */
 function caisseData(d){const L=Object.entries(S.paiem).filter(([,p])=>p.date===d).map(([id,p])=>{const e=S.eleves[p.eleveId]||{nom:p.nom||'Élève'};return{id,...p,e,cls:S.classes[e.classeId]?.nom||p.classeNom||''}}).sort((a,b)=>(a.at||'').localeCompare(b.at||''));
  return{L,tot:sum(L.map(p=>numM(p.montant))),nel:new Set(L.map(p=>p.eleveId)).size}}
@@ -5035,6 +5073,14 @@ const A={
   rkey:b=>rapportSheet(S.rEl,b.dataset.v),
   ai:b=>aiRewrite(b.dataset.f,b.dataset.v),
   'pc-el':b=>eleveFinSheet(b.dataset.id),
+  'pc-part':b=>{S.pPart=b.dataset.v;render();scrollTo(0,0)},
+  'act-open':b=>{S.actId=b.dataset.id;S.aCls='';S.aFil='tous';S.aq='';render();scrollTo(0,0)},
+  'act-back':()=>{S.actId='';render();scrollTo(0,0)},
+  'act-new':()=>actEditSheet(''),'act-edit':b=>actEditSheet(b.dataset.id),
+  'act-cls':b=>{S.aCls=b.dataset.v;render()},'act-fil':b=>{S.aFil=b.dataset.v;render()},
+  'act-el':b=>actElSheet(b.dataset.id),
+  'act-share':b=>{const t=actText(b.dataset.id);if(navigator.share)navigator.share({text:t}).catch(()=>{});else copyTxt(t)},
+  'act-pdel':async b=>{if(!arm(b))return;await del('actpay',b.dataset.id);toast('Contribution supprimée.');actElSheet(b.dataset.e);render()},
   'pc-nok':()=>nokSheet(),
   'pc-nok-share':async()=>{const t=nokText(S.fCls&&classIds().includes(S.fCls)?S.fCls:'');try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(t);toast('Liste copiée : collez-la dans WhatsApp.')}catch(e){toast('Partage impossible sur ce téléphone.')}},
   'pcv-open':()=>prefSheet(),
@@ -5197,6 +5243,8 @@ document.addEventListener('submit',async ev=>{
   if(f.id==='f-drep'){const pid=f.dataset.id;const d=S.msgs[pid];if(!d)return;const texte=(fd.texte||'').trim();if(d.kind==='de'&&!texte)return;const id='r-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     await put('messages',id,{kind:'rep',ref:pid,ens:d.ens,sens:'ens',texte,acc:d.kind==='blame',date:today(),at:new Date().toISOString(),by:meId(),nom:S.inscr[meId()]?.nom||''});toast(d.kind==='blame'?'Accusé de réception envoyé.':'Réponse envoyée à la direction.');render();return}
   if(f.id==='f-sp'){const t=fd.t;if(!t){toast('Choisissez le type de journée.');return}const sp={t,l:(fd.l||'').trim()||SPT[t][0]};const cid=f.dataset.cid,d=f.dataset.d;closeSheet();if(cid)await setSpClasse(cid,d,sp);else await setSpEcole(d,sp);toast(sp.l+' : journée barrée');render()}
+  if(f.id==='f-act'){const t=(fd.t||'').trim(),m=numM(fd.m);if(!t||!(m>0)){toast('Nom et montant obligatoires.');return}const id=f.dataset.id||('act-'+uid());await put('activites',id,{...(S.activites[id]||{}),titre:t,montant:m,date:fd.d||today(),by:meId()});closeSheet();S.actId=id;toast('Activité enregistrée.');render();return}
+  if(f.id==='f-actpay'){const eid=f.dataset.e,m=numM(fd.m);if(!(m>0)){toast('Montant invalide.');return}const id='ap-'+uid();await put('actpay',id,{actId:S.actId,eleveId:eid,montant:m,date:today(),at:new Date().toISOString(),by:meId()});toast('Contribution enregistrée : '+fmtFC(m));closeSheet();render();return}
   if(f.id==='f-pres'){const hr=(fd.heure||'').trim();if(!/^\d{1,2}:\d{2}/.test(hr)){$('#sigmsg').textContent='Écrivez l’heure d’arrivée.';f.heure?.focus();return}const img=sigData();if(!img){$('#sigmsg').textContent='La personne doit signer dans le cadre.';return}const id=f.dataset.id,d=(S.pDate&&S.pDate<today()&&isDir())?S.pDate:today();const at=new Date(d+'T'+hr.slice(0,5).padStart(5,'0')+':00').toISOString();const p=personnel().find(x=>x.id===id);
     await put('presence',pid2(d,id),{date:d,personId:id,nom:p?.nom||'',fonction:p?.fonction||'',img,at,signeAt:new Date().toISOString(),by:meId()});closeSheet();toast('Présence enregistrée · arrivée à '+hm(at))}
   if(f.id==='f-agent'){const id=f.dataset.id||uid();const old=S.agents[id]||{};const doc={nom:(fd.nom||'').trim(),sexe:fd.sexe||'M',fonction:(fd.fonction||'').trim()||'Agent'};if(agPhoto)doc.photo=agPhoto;else if(old.photo)doc.photo=old.photo;

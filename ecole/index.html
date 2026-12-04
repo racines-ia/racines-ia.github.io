@@ -1640,6 +1640,7 @@ body.fs-on{overflow:hidden}
 .dvp .dvp-ft{padding-top:10px;gap:10px}.dvp .dvp-ft div{min-height:48px;padding:5px 10px;border-radius:9px}.dvp .dvp-ft b{font-size:13px;margin-top:6px}
 .dvp .dvp-meta{margin-top:7px}.dvp .dvp-meta span{padding:4px 10px}.dvp .dvp-meta b{font-size:12px}
 .ph-row{padding:14px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}.ph-row:last-child{border-bottom:0}.ph-top{display:flex;gap:12px;align-items:center}.ph-m{display:block;font-size:18px;white-space:nowrap}.ph-d{display:block;font-size:13.5px;opacity:.8;line-height:1.35}.ph-act{display:flex;gap:8px;flex-wrap:wrap;padding-left:52px}.ph-act .btn{flex:1 1 auto;justify-content:center}
+.sv{width:100%;border-collapse:collapse;font-size:14px}.sv th,.sv td{padding:9px 5px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}.sv th{font-size:11.5px;letter-spacing:.02em;opacity:.75}.sv .sv-c{text-align:left;white-space:normal;min-width:110px;padding-left:12px;font-weight:600}.sv td small{opacity:.6;font-size:11px}.sv-ok{color:#5ee3a1;font-weight:700}.sv-mid{color:#ffbe5c;font-weight:700}.sv-no{opacity:.45}.sv tfoot td{border-bottom:0;padding-top:12px}.sv-day{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}.sv-day:last-child{border-bottom:0}.sv-dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sv-dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14px}.sv-dl>span{display:contents}.sv-dl>span>i{font-style:normal}.sv-dl>span>em{font-style:normal;text-align:right;white-space:nowrap}.sv-dl small{opacity:.6}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -2024,6 +2025,25 @@ function vClasse(){
    ${(({appel:tabAppel,cotes:tabCotes,bul:tabBul,palm:tabPalm,eleves:tabEleves,dev:tabDev})[S.ctab]||(S.ctab='appel',tabAppel))()}</div></div>`;
 }
 
+/* ---- Suivi des élèves cotés (direction) ---- */
+function suiviCotes(cid){const cls=S.classes[cid],es=elevesOf(cid).filter(e=>!hid(e.id)),N=es.length,cours=cls.cours||[],t=S.tri;
+ const ks=PER[t]?[...PER[t],EXK[t]]:TRS().flatMap(x=>[...PER[x],EXK[x]]);
+ const lb=k=>k.startsWith('ex')?(PER[t]?'Examen':'Ex '+tShort(TOF[k])):perLbl(k);
+ const val=(e,c,k)=>noteOf(e.id,c.id,TOF[k])[k.startsWith('ex')?'ex':k];
+ const cnt=(c,k)=>es.filter(e=>isNum(val(e,c,k))).length;
+ const cell=n=>`<td class="num ${n>=N&&N?'sv-ok':n>0?'sv-mid':'sv-no'}">${n}<small>/${N}</small></td>`;
+ const M=cours.map(c=>({c,n:ks.map(k=>cnt(c,k))}));
+ const tot=ks.map((k,i)=>M.filter(m=>m.n[i]>=N&&N).length);
+ const sk=ks.includes(S.svK)?S.svK:ks[0];
+ const days={};for(const e of es)for(const c of cours){const d=S.notes[nid(e.id,c.id)]?.log?.[sk];if(d&&isNum(val(e,c,sk))){(days[d]=days[d]||{})[c.id]=(days[d][c.id]||0)+1}}
+ const D=Object.keys(days).sort().reverse();const cn=Object.fromEntries(cours.map(c=>[c.id,c.nom]));
+ return `<section class="card pad stack"><div><h2 class="h2">Élèves cotés par cours</h2><span class="muted small">${h(cls.nom)} · ${h(TRI[t]||'Année')} · ${N} élève${N>1?'s':''} · visible par la direction</span></div>
+ <div class="tblwrap"><table class="sv"><thead><tr><th>Cours</th>${ks.map(k=>`<th>${h(lb(k))}</th>`).join('')}</tr></thead><tbody>${M.map(m=>`<tr><td class="sv-c">${h(m.c.nom)}</td>${m.n.map(cell).join('')}</tr>`).join('')}</tbody>
+ <tfoot><tr><td class="sv-c">Cours complets</td>${tot.map(n=>`<td class="num"><b>${n}</b><small>/${cours.length}</small></td>`).join('')}</tr></tfoot></table></div>
+ <p class="muted small" style="margin:0">Chaque case : nombre d’élèves qui ont une cote dans ce cours. Vert = tous cotés, orange = en partie, gris = personne.</p></section>
+ <section class="card pad stack"><div class="sec-h"><h2 class="h2">Par jour</h2><span class="muted small">${h(keyName(sk))}</span></div>
+ <div class="chips" role="group" aria-label="Période">${ks.map(k=>`<button class="chipb sm" data-act="sv-k" data-v="${k}" aria-pressed="${k===sk}">${h(lb(k))}</button>`).join('')}</div>
+ ${D.length?`<div class="card list">${D.map(d=>{const o=days[d];const n=Object.values(o).reduce((a,b)=>a+b,0);return `<div class="sv-day"><div class="sv-dh"><b>${h(dfr(d))}</b><span class="pill">${Object.keys(o).length} cours · ${n} cote${n>1?'s':''}</span></div><div class="sv-dl">${Object.entries(o).map(([c,x])=>`<span><i>${h(cn[c]||c)}</i><em class="${x>=N?'sv-ok':'sv-mid'}"><b class="num">${x}</b><small>/${N}</small></em></span>`).join('')}</div></div>`}).join('')}</div>`:'<div class="muted small">Aucune cote encodée pour cette période.</div>'}</section>`}
 /* ---- Cahier de cotes ---- */
 function courseMeta(cls){const m={};let dom='',br='';for(const r of grilleOf(cls)){if(r.t==='dom'){dom=r.nom;br=''}else if(r.t==='br')br=r.nom;else if(r.t==='c')m[r.id]={dom,br:r.big?'':br}}return m}
 function triPick(){return `<div class="tripick" role="group" aria-label="Trimestre">${[...TRS(),'an'].map(t=>`<button class="tp" data-act="tri" data-v="${t}" aria-pressed="${S.tri===t}"><b>${TRI[t]}</b><small>${PER[t]?PER[t].map(perLbl).join(' · ')+' · Examen':isSec()?'Récapitulatif des 2 semestres':'Récapitulatif des 3 trimestres'}</small></button>`).join('')}</div>`}
@@ -2049,9 +2069,10 @@ function tabCotes(){
   if(!cours.length)return `<div class="card empty"><h3>Cette classe n’a pas encore de cours</h3><p class="muted small">La direction applique le modèle du bulletin dans Gestion.</p></div>`;
   const t=S.tri;const grp=PER[t]?[...PER[t],EXK[t],t]:['an'];if(!grp.includes(S.cKey))S.cKey=grp[0];const key=S.cKey;
   const LB=Object.fromEntries(pkeys());const lb=k=>k.startsWith('ex')?'Examen':k===t?'Total '+tShort(t):LB[k]||keyName(k);
-  const chips=`<div class="chips" role="group" aria-label="Période">${grp.map(k=>`<button class="chipb${k===t||k==='an'?' strong':''}" data-act="ckey" data-v="${k}" aria-pressed="${!S.cVie&&key===k}">${h(lb(k))}</button>`).join('')}<button class="chipb" data-act="cvie" aria-pressed="${!!S.cVie}">Application et conduite</button></div>`;
+  const chips=`<div class="chips" role="group" aria-label="Période">${grp.map(k=>`<button class="chipb${k===t||k==='an'?' strong':''}" data-act="ckey" data-v="${k}" aria-pressed="${!S.cVie&&key===k}">${h(lb(k))}</button>`).join('')}<button class="chipb" data-act="cvie" aria-pressed="${!!S.cVie}">Application et conduite</button>${isDir()?`<button class="chipb" data-act="csuivi" aria-pressed="${!!S.cSuivi}">Élèves cotés</button>`:''}</div>`;
   if(!es.length)return `${triPick()}${barCotes(cid)}<div class="card empty"><h3>Aucun élève dans cette classe</h3><button class="btn grad" data-act="new-eleve">+ Inscrire un élève</button></div>`;
   const head=`<div class="card pad stack"><div class="sec-h"><div><h2 class="h2">${S.cVie?'Application et conduite':'Points par branche'}</h2><span class="muted small">${h(cls.nom)} · ${h(S.cVie?'Bas du bulletin':keyName(key))}</span></div>${S.cVie?'':`<span class="btns"><button class="btn sm grad" data-act="detfs">${ic('expand',16)} Plein écran</button></span>`}</div>${chips}</div>`;
+  if(S.cSuivi&&isDir())return `${triPick()}${barCotes(cid)}${head}${suiviCotes(cid)}`;
   if(S.cVie){S.cours='vie';return `${triPick()}${barCotes(cid)}${head}<section class="card entry">${entryHtml(cls,es)}</section>`}
   return `${triPick()}${barCotes(cid)}${head}${palmDetail(cid,key,chips)}`;
 }
@@ -4929,8 +4950,9 @@ const A={
   ctab:b=>{S.ctab=b.dataset.v;render()},
   toracine:()=>{try{localStorage.removeItem('racine-last')}catch(e){}try{location.href=new URL('../?r=1',location.href).href}catch(e){location.href='/?r=1'}},
   tri:b=>{S.tri=b.dataset.v;S.cVie=false;render()},
-  ckey:b=>{S.cKey=b.dataset.v;S.cVie=false;render()},
-  cvie:()=>{S.cVie=true;render()},
+  ckey:b=>{S.cKey=b.dataset.v;S.cVie=false;S.cSuivi=false;render()},
+  cvie:()=>{S.cVie=true;S.cSuivi=false;render()},
+  csuivi:()=>{S.cSuivi=true;S.cVie=false;render()},'sv-k':b=>{S.svK=b.dataset.v;render()},
   cours:b=>{S.cours=b.dataset.id;render();if(innerWidth<1280)$('.entry')?.scrollIntoView({block:'start',behavior:'smooth'})},
   cnav:b=>{const cls=S.classes[S.cid];const all=[...(cls.cours||[]).map(c=>c.id),'vie'];const i=all.indexOf(S.cours)+ +b.dataset.v;if(all[i]){S.cours=all[i];render()}},
   viemode:b=>{S.vieMode=b.dataset.v;render()},

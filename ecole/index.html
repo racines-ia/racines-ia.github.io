@@ -4487,6 +4487,19 @@ function vActivites(){const A=Object.entries(S.activites||{}).map(([id,a])=>({id
  if(S.actId&&S.activites[S.actId])return vActDetail(S.actId);
  return `<section class="sec"><div class="sec-h"><h2 class="h2">Activités spéciales</h2><button class="btn sm" data-act="act-new">${ic('plus',16)} Nouvelle activité</button></div>
  ${A.length?`<div class="card list">${A.map(a=>{const s=actStat(a.id);const nOk=s.L.filter(x=>x.st==='ok').length;const att=s.m*s.L.length;return `<button class="li" data-act="act-open" data-id="${h(a.id)}"><span class="ib g">${ic('spark',20)}</span><span class="grow"><span class="ttl" style="display:block">${h(a.titre)}</span><span class="muted small num">${fmtFC(s.m)} par élève · ${nOk} sur ${s.L.length} en ordre</span>${pctBar(att?s.perc/att*100:0)}</span><span class="pc-r"><b class="num">${fmtFC(s.perc)}</b><small>perçu</small></span></button>`}).join('')}</div>`:'<div class="card empty"><h3>Aucune activité</h3><p class="muted">Créez une activité : journée culturelle, excursion, fête…</p></div>'}</section>`}
+
+function actDayData(aid,d){const L=actPays(aid).filter(p=>p.date===d).map(p=>{const e=S.eleves[p.eleveId]||{nom:'Élève'};return{...p,e,cls:S.classes[e.classeId]?.nom||''}}).sort((a,b)=>(a.at||'').localeCompare(b.at||''));return{L,tot:L.reduce((x,p)=>x+numM(p.montant),0),nel:new Set(L.map(p=>p.eleveId)).size}}
+function actDays(aid){const o={};actPays(aid).forEach(p=>{if(p.date)o[p.date]=(o[p.date]||0)+numM(p.montant)});return Object.entries(o).sort((a,b)=>b[0].localeCompare(a[0]))}
+function actDayText(aid,d){const a=S.activites[aid];const{L,tot,nel}=actDayData(aid,d);return `*${ECO().nom} · ${a.titre}*\n*Entrées du ${jourLong(d)}*\n${nel} élève(s) ont payé · ${L.length} paiement(s)\n*Total du jour : ${fmtFC(tot)}*\n\n`+L.map((p,i)=>`${i+1}. ${nomComplet(p.e)} · ${p.cls.replace(' année primaire','')} · ${fmtFC(p.montant)}`).join('\n')}
+function actDaySec(aid){const td=today();const d=S.aDay||td;const{L,tot,nel}=actDayData(aid,d);const dd=D(d);const prev=iso(new Date(dd.getTime()-864e5)),next=iso(new Date(dd.getTime()+864e5));const DY=actDays(aid);
+ return `<section class="sec"><div class="sec-h"><h2 class="h2">Entrées du jour</h2></div>
+ <div class="card pad stack"><div class="cj-nav"><button class="x" data-act="act-day" data-v="${prev}" aria-label="Jour précédent">${ic('left',18)}</button><b style="text-transform:capitalize">${h(jourLong(d))}</b><button class="x" data-act="act-day" data-v="${next}" ${d>=td?'disabled':''} aria-label="Jour suivant">${ic('chev',18)}</button></div>
+  <div class="pc-day3 num"><div><b>${fmtFC(tot)}</b><span>montant perçu</span></div><div><b>${nel}</b><span>élève${nel>1?'s ont':' a'} payé</span></div><div><b>${L.length}</b><span>paiement${L.length>1?'s':''}</span></div></div>
+  ${L.length?`<button class="btn grad sm" data-act="act-dcopy" style="align-self:flex-start">${ic('phone',16)} Envoyer sur WhatsApp</button>`:''}</div>
+ ${L.length?`<div class="tblwrap"><table class="t cjt"><thead><tr><th>N°</th><th class="name">Nom, postnom et prénom</th><th>Classe</th><th class="mt">Montant</th></tr></thead><tbody>
+  ${L.map((p,i)=>`<tr><td class="num muted">${i+1}</td><td class="name"><button class="cj-n" data-act="act-el" data-id="${h(p.eleveId)}">${h(nomComplet(p.e))}</button>${p.at?`<small class="muted num">${hm(p.at)}</small>`:''}</td><td class="cl">${h(p.cls.replace(' année primaire',''))}</td><td class="mt num"><b>${fmtFC(p.montant)}</b></td></tr>`).join('')}
+  <tr class="tot"><td></td><td class="name">Total du jour</td><td></td><td class="mt num"><b>${fmtFC(tot)}</b></td></tr></tbody></table></div>`:`<div class="card pad muted small">Aucune contribution enregistrée ce jour-là.</div>`}
+ ${DY.length?`<div class="muted small" style="font-weight:700;margin-top:4px">Toutes les entrées par jour · touchez un jour pour voir le détail</div><div class="card list">${DY.map(([x,m])=>`<button class="li" data-act="act-day" data-v="${x}" aria-pressed="${x===d}"><span class="grow"><span class="ttl" style="display:block;text-transform:capitalize">${h(jourLong(x))}</span><span class="muted small">${actPays(aid).filter(p=>p.date===x).length} paiement(s)</span></span><b class="num">${fmtFC(m)}</b></button>`).join('')}</div>`:''}</section>`}
 function vActDetail(aid){const s=actStat(aid);const a=s.a;const ids=classIds();const f=S.aCls&&ids.includes(S.aCls)?S.aCls:'';const fil=S.aFil||'tous';const q=(S.aq||'').trim().toLowerCase();
  const att=s.m*s.L.length;const nOk=s.L.filter(x=>x.st==='ok').length,nPa=s.L.filter(x=>x.st==='part').length,nNo=s.L.filter(x=>x.st==='none').length;
  const rows=s.L.filter(x=>(!f||x.cid===f)&&(fil==='tous'||x.st===fil)&&(!q||nomComplet(x.e).toLowerCase().includes(q)));
@@ -4496,6 +4509,7 @@ function vActDetail(aid){const s=actStat(aid);const a=s.a;const ids=classIds();c
   ${pctBar(att?s.perc/att*100:0)}<div class="muted small num">Attendu : ${fmtFC(att)} pour ${s.L.length} élèves · reste ${fmtFC(Math.max(0,att-s.perc))}</div>
   <div class="pc-day3 num"><div><b>${nOk}</b><span>payé${nOk>1?'s':''}</span></div><div><b>${nPa}</b><span>partiel${nPa>1?'s':''}</span></div><div><b>${nNo}</b><span>rien payé</span></div></div>
   <div class="btns"><button class="btn grad sm" data-act="act-share" data-id="${h(aid)}">${ic('phone',16)} Envoyer la situation</button><button class="btn sm" data-act="act-edit" data-id="${h(aid)}">Modifier l’activité</button></div></section>
+ ${actDaySec(aid)}
  <section class="sec"><div class="sec-h"><h2 class="h2">Élèves</h2><span class="muted small num">${rows.length}</span></div>
   <div class="chips" role="group" aria-label="Classe"><button class="chipb" data-act="act-cls" data-v="" aria-pressed="${!f}">Toutes</button>${ids.map(c=>`<button class="chipb" data-act="act-cls" data-v="${h(c)}" aria-pressed="${f===c}">${h(S.classes[c].nom.replace(' année primaire',''))}</button>`).join('')}</div>
   <div class="chips" role="group" aria-label="Situation">${[['tous','Tous'],['none','Rien payé'],['part','Partiel'],['ok','Payé']].map(([k,l])=>`<button class="chipb sm" data-act="act-fil" data-v="${k}" aria-pressed="${fil===k}">${l}</button>`).join('')}</div>
@@ -5151,7 +5165,8 @@ const A={
   'pf-wa':b=>{const p=ensList().find(x=>x.id===b.dataset.id);const x=p&&perfOf(p);if(x)perfShare(perfText(x),p.tel||p.telephone||'')},
   'pf-all':()=>{const L=ensList().filter(p=>!isGest(p)).map(perfOf).filter(Boolean).sort((a,b)=>b.score-a.score);perfShare(`*${ECO().nom}*\n*Performance des enseignants* · ${perfLabel()}\n\n`+L.map((x,i)=>`${i+1}. ${x.p.nom} (${x.cls.map(c=>S.classes[c].nom.replace(' année primaire','')).join(', ')}) : *${x.score} %* ${perfLvl(x.score)[1]}\n   Appel ${x.M.appel??'–'} % · Prép. ${x.M.prep??'–'} % · Cotes ${x.M.cote??'–'} % · Compo. ${x.M.comp??'–'} %`).join('\n')+'\n\n— La Direction','')},
   'pc-part':b=>{S.pPart=b.dataset.v;render();scrollTo(0,0)},
-  'act-open':b=>{S.actId=b.dataset.id;S.aCls='';S.aFil='tous';S.aq='';render();scrollTo(0,0)},
+  'act-open':b=>{S.actId=b.dataset.id;S.aDay='';S.aCls='';S.aFil='tous';S.aq='';render();scrollTo(0,0)},
+  'act-day':b=>{S.aDay=b.dataset.v;render()},'act-dcopy':()=>{const t=actDayText(S.actId,S.aDay||today());if(navigator.share)navigator.share({text:t}).catch(()=>{});else copyTxt(t)},
   'act-back':()=>{S.actId='';render();scrollTo(0,0)},
   'act-new':()=>actEditSheet(''),'act-edit':b=>actEditSheet(b.dataset.id),
   'act-cls':b=>{S.aCls=b.dataset.v;render()},'act-fil':b=>{S.aFil=b.dataset.v;render()},

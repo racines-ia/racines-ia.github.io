@@ -1642,6 +1642,7 @@ body.fs-on{overflow:hidden}
 .ph-row{padding:14px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}.ph-row:last-child{border-bottom:0}.ph-top{display:flex;gap:12px;align-items:center}.ph-m{display:block;font-size:18px;white-space:nowrap}.ph-d{display:block;font-size:13.5px;opacity:.8;line-height:1.35}.ph-act{display:flex;gap:8px;flex-wrap:wrap;padding-left:52px}.ph-act .btn{flex:1 1 auto;justify-content:center}
 .sv{width:100%;border-collapse:collapse;font-size:14px}.sv th,.sv td{padding:9px 5px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}.sv th{font-size:11.5px;letter-spacing:.02em;opacity:.75}.sv .sv-c{text-align:left;white-space:normal;min-width:110px;padding-left:12px;font-weight:600}.sv td small{opacity:.6;font-size:11px}.sv-ok{color:#5ee3a1;font-weight:700}.sv-mid{color:#ffbe5c;font-weight:700}.sv-no{opacity:.45}.sv tfoot td{border-bottom:0;padding-top:12px}.sv-day{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}.sv-day:last-child{border-bottom:0}.sv-dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sv-dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14px}.sv-dl>span{display:contents}.sv-dl>span>i{font-style:normal}.sv-dl>span>em{font-style:normal;text-align:right;white-space:nowrap}.sv-dl small{opacity:.6}
 .gi.auto{background:rgba(124,92,255,.14)!important;border-style:dashed!important;color:#cbbcff!important;font-weight:700}
+.pf-h{display:flex;gap:12px;align-items:center}.pf-h small{display:block}.pf-s{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pf-s b{font-size:22px}.pf-card{text-align:left}.pf-card>*{width:100%}.pf-card>.btn{width:auto}.pf-row{display:flex;flex-direction:column;gap:5px;align-self:stretch;text-align:left}.pf-row small{font-size:12.5px;display:block;text-align:left}.pf-l{display:flex;justify-content:space-between;gap:10px;font-weight:600;width:100%}.pf-bar{width:100%;height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.pf-bar i{display:block;height:100%;border-radius:6px}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -1664,7 +1665,7 @@ const POSTE_LBL={promoteur:'Promoteur',prefet:'Préfet',secretaire:'Secrétaire'
 function myPoste(){if(!isSec())return isDir()?'directeur':'enseignant';if(S.demo)return isDir()?(S.demoPoste||'promoteur'):'titulaire';const me=S.inscr[meId()];const src=me?.profil?S.inscr[me.profil]:me;return src?.poste||(isDir()?'prefet':'titulaire')}
 const VIEWS_P={secretaire:['accueil','eleves','perception','caisse'],etudes:['accueil','classes','classe','activite','eleves','palmsit','msgs','regjour','docs','fiche','fsuivi','comm','pensee'],discipline:['accueil','activite','eleves','presence','sante','classes','classe','msgs','regjour']};
 const PCK='clr-percep-off';const percepOff=()=>{try{return localStorage.getItem(PCK)==='1'}catch(e){return false}};
-function canView(v){if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='decl'||v==='enafep'||v==='rapports'}
+function canView(v){if(v==='perf'&&!isDir())return false;if((v==='perception'||v==='caisse')&&percepOff())return false;if(!isSec()||!isDir())return true;const L=VIEWS_P[myPoste()];return !L||L.includes(v)||v==='prof'||v==='visites'||v==='visite'||v==='cdoc'||v==='decl'||v==='enafep'||v==='rapports'}
 const canStaff=()=>!isSec()?isDir():['promoteur','prefet'].includes(myPoste());
 function canEditPerson(p){if(!isSec())return isDir();const m=myPoste();if(m==='promoteur')return true;if(m==='prefet')return (p?.poste||'')!=='promoteur';return false}
 const posteOf=p=>p?.poste?POSTE_LBL[p.poste]:'';
@@ -1935,7 +1936,7 @@ const NAVST={done:false,cur:null};
 function navHtml(){
   if(gated())return '';
   const t=(isDir()?[['accueil','Accueil','home'],['classes','Classes','grid'],['activite','Activité','bell'],['eleves','Élèves','users'],['perception','Perception','money'],['gestion','Administration','admin']]:[['prof','Mon profil','shield'],['maclasse','Ma classe','grid']]).filter(([k])=>!isDir()||(k==='perception'?(!percepOff()&&isSec()&&myPoste()==='secretaire'):canView(k)));
-  const cur=S.view==='classe'?(isDir()?'classes':'maclasse'):S.view==='prof'||S.view==='presence'||S.view==='sante'||S.view==='perception'||S.view==='caisse'||S.view==='corbeille'||S.view==='msgs'||S.view==='regjour'||S.view==='disc'||S.view==='devall'||S.view==='cdoc'||S.view==='visites'||S.view==='visite'||S.view==='manuels'?(isDir()?'gestion':'prof'):S.view;
+  const cur=S.view==='classe'?(isDir()?'classes':'maclasse'):S.view==='prof'||S.view==='presence'||S.view==='sante'||S.view==='perception'||S.view==='caisse'||S.view==='corbeille'||S.view==='msgs'||S.view==='regjour'||S.view==='disc'||S.view==='devall'||S.view==='cdoc'||S.view==='perf'||S.view==='visites'||S.view==='visite'||S.view==='manuels'?(isDir()?'gestion':'prof'):S.view;
   const nb=isDir()?unseen():0;
   const me=ensList().find(p=>p.id===meId())||(isDir()?ensList().find(p=>isGest(p)&&/direct/i.test(p.matiere||'')):null);
   const first=!NAVST.done,moved=NAVST.cur!==cur;NAVST.done=true;NAVST.cur=cur;
@@ -1958,7 +1959,7 @@ function screen(){
   }
   if(!isDir()){const mine=mesClasses();if(!['prof','classe','msgs','disc','devoir','manuels','docs','fiche','fsuivi','comm','pensee'].includes(S.view)||(S.view==='classe'&&!mine.includes(S.cid))){S.view='prof';S.pid=meId()}if(S.view==='prof')S.pid=meId()}
   if(isDir()&&!canView(S.view))S.view='accueil';
-  return ({accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,decl:vDecl,enafep:vEnafep,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
+  return ({perf:vPerf,accueil:vAccueil,classes:vClasses,classe:vClasse,eleves:vEleves,gestion:vGestion,prof:vProf,activite:vActivite,presence:vPresence,sante:vSante,perception:vPerception,palmsit:vPalmSit,corbeille:vCorbeille,msgs:vMsgs,caisse:vCaisse,regjour:vRegJour,disc:vDisc,devoir:vDevoir,devall:vDevAll,visites:vVisites,visite:vVisite,cdoc:vCdoc,decl:vDecl,enafep:vEnafep,rapports:vRapports,manuels:vManuels,docs:vDocs,fsuivi:vSuivi,fiche:vFiche,comm:vComm})[S.view]();
 }
 function inscription(){return `<div class="card pad stack">
   <p class="muted small" style="margin:0">La direction verra votre demande et vous attribuera votre classe.</p>
@@ -2247,6 +2248,7 @@ function vGestion(){
   ${sec?`<div class="card pad small" style="display:flex;gap:12px;align-items:flex-start"><span class="ib g">${ic('shield',20)}</span><span>${promo?'<b>Vous êtes le promoteur</b> : vous voyez tout ce qui se passe à l’école. Créez le profil du <b>préfet</b> et donnez-lui son code ; c’est lui qui crée les accès de tout le personnel.':'<b>Vous êtes le préfet</b> : vous créez les accès de tout le personnel (secrétaire, directeurs, titulaires, professeurs) et vous leur donnez leur code personnel.'}</span></div>`:''}
   <button class="gcta" data-act="go" data-v="manuels"><span><b>Manuels</b><small>Programmes nationaux, livres par classe, guides et fiches en PDF, lus dans l’application.</small></span><i>${ic('chev',22)}</i></button>
   ${(()=>{const e=pushEtat();return `<button class="gcta" data-act="push-on"><span><b>Notifications</b><small>${{oui:'Activées sur ce téléphone · paiements, documents, communiqués',ios:'iPhone : ajoutez d’abord l’application à l’écran d’accueil','a-demander':'Touchez pour que ce téléphone sonne : paiements, documents, communiqués',bloque:'Bloquées : autorisez-les dans les réglages du site dans Chrome',non:'Ce navigateur ne les accepte pas'}[e]}</small></span><i>${e==='oui'?ic('check',20):ic('bell',20)}</i></button>`})()}
+  <button class="gcta" data-act="go" data-v="perf"><span><b>Performance des enseignants</b><small>Appel, préparations, cotation et composition de chaque enseignant, avec une note à envoyer sur WhatsApp.</small></span><i>${ic('chart',22)}</i></button>
   <button class="gcta" data-act="go" data-v="cdoc"><span><b>Documents du chef d’établissement${(()=>{const n=msgUnread()+discUnread();return n?` · ${n} à lire`:''})()}</b><small>Communiqués, composition, discipline du personnel, cahier de visite des classes, remarques aux enseignants et cahier de présence.</small></span><i>${ic('chev',22)}</i></button>
   <section class="sec"><div class="sec-h"><h2 class="h2">Informations du bulletin</h2><span class="btns"><button class="btn sm" data-act="cal">Calendrier des périodes</button><button class="btn sm" data-act="ecole">Modifier</button></span></div>
   <div class="card pad"><dl class="kv">${[['Province éducationnelle',ec.province],['Ville',ec.ville],['Commune / Ter.',ec.commune],['Code de l’école',ec.code],['Chef d’établissement',ec.chef]].map(([l,v])=>`<dt>${l}</dt><dd>${v?h(v):'<span class="muted">À compléter</span>'}</dd>`).join('')}</dl></div></section>
@@ -4430,6 +4432,51 @@ function vPerception(){
    <div class="card list">${rows.map(li).join('')||'<div class="pad muted small">Aucun élève.</div>'}</div></section>`);
 }
 
+/* ---------- Performance des enseignants (direction) ---------- */
+function perfRange(){const td=today(),deb=(calOf('p1')||[])[0]||'2026-09-01';const r=S.pfR||'all';
+ const st=r==='sem'?lundi(td):r==='mois'?td.slice(0,8)+'01':deb;return{st:st<deb?deb:st,td,r}}
+function perfDays(st,td){const out=[];const d=D(st);const J=S.config.jours||{};while(iso(d)<=td){const s=iso(d),w=d.getUTCDay();if(w>0&&w<6&&!J[s])out.push(s);d.setUTCDate(d.getUTCDate()+1)}return out}
+function perfOf(p){const {st,td}=perfRange();const cls=clsOfEns(p.id).filter(c=>S.classes[c]);if(!cls.length)return null;
+ const all=perfDays(st,td);
+ // 1. Registre d'appel
+ let aT=0,aF=0;for(const cid of cls)for(const d of all){if(S.appel[aid(cid,d)]?.sp)continue;const ok=appelClos(cid,d);if(d===td&&!ok)continue;aT++;if(ok)aF++}
+ // 2. Préparations (fiches)
+ const ids=new Set(ensIdsOf(p.id));const F=Object.values(S.fiches||{}).filter(f=>ids.has(f.ens)&&f.date>=st&&f.date<=td);
+ const fd=new Set(F.map(f=>f.date));const pT=all.filter(d=>d<td||fd.has(d)).length,pF=all.filter(d=>fd.has(d)).length;
+ const fty={};F.forEach(f=>fty[f.type]=(fty[f.type]||0)+1);
+ // 3. Cotation (périodes commencées)
+ const ks=[...PERS(),...TRS().map(t=>EXK[t])].filter(k=>{const c=calOf(k);return c&&c[0]<=td});let cT=0,cF=0;const cper=[];
+ for(const k of ks){let t=0,f=0;for(const cid of cls){const es=elevesOf(cid).filter(e=>!hid(e.id));for(const c of S.classes[cid].cours||[])for(const e of es){t++;if(V(e.id,c,k)!=null)f++}}cT+=t;cF+=f;cper.push([k,t?Math.round(f/t*100):0])}
+ // 4. Composition (devoirs hebdo, interros, examens)
+ const DV=Object.values(S.devoirs||{}).filter(x=>cls.includes(x.classeId)&&((x.date||x.semaine||'')>=lundi(st))&&((x.date||x.semaine||'')<=td));
+ const wk=[...new Set(all.filter(d=>d<td).map(lundi))];const wH=new Set(DV.filter(x=>x.type==='hebdo').map(x=>x.semaine));
+ const dT=wk.length,dF=wk.filter(w=>wH.has(w)).length;
+ const nI=DV.filter(x=>x.type==='interro').length,nE=DV.filter(x=>x.type==='examen').length;
+ const pc=(a,b)=>b?Math.round(a/b*100):null;
+ const M={appel:pc(aF,aT),prep:pc(pF,pT),cote:pc(cF,cT),comp:pc(dF,dT)};const v=Object.values(M).filter(x=>x!=null);
+ return{p,cls,M,score:v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):0,aF,aT,pF,pT,nF:F.length,fty,cper,dF,dT,nI,nE}}
+const perfLvl=s=>s>=85?['good','Excellent']:s>=70?['acc','Bon']:s>=50?['warn','Moyen']:['bad','Faible'];
+const PFL={appel:'Registre d’appel',prep:'Préparations',cote:'Cotation',comp:'Composition'};
+function perfBar(l,v,sub){return `<div class="pf-row"><div class="pf-l"><span>${l}</span><b class="num">${v==null?'–':v+' %'}</b></div><div class="pf-bar"><i style="width:${v||0}%;background:${v>=85?'#5ee3a1':v>=70?'#8f7bff':v>=50?'#ffbe5c':'#ff7a7a'}"></i></div><small class="muted">${sub}</small></div>`}
+function perfLabel(){const {st,td,r}=perfRange();return r==='sem'?'Cette semaine':r==='mois'?'Ce mois':`Depuis la rentrée (${dfr(st)})`}
+function vPerf(){const L=ensList().filter(p=>!isGest(p)).map(perfOf).filter(Boolean).sort((a,b)=>b.score-a.score);const r=perfRange().r;
+ const moy=L.length?Math.round(L.reduce((a,x)=>a+x.score,0)/L.length):0;
+ return band({back:'gestion',kicker:'Direction',title:'Performance des enseignants',sub:'Appel · préparations · cotation · composition'})+page(`<div class="stack">
+ <div class="chips" role="group" aria-label="Période">${[['all','Depuis la rentrée'],['mois','Ce mois'],['sem','Cette semaine']].map(([k,l])=>`<button class="chipb" data-act="pf-r" data-v="${k}" aria-pressed="${r===k}">${l}</button>`).join('')}</div>
+ <section class="card pad stack"><div class="pc-day"><div><small>Moyenne de l’école · ${h(perfLabel())}</small><b class="num">${moy} %</b></div><span class="pill ${perfLvl(moy)[0]}">${perfLvl(moy)[1]}</span></div>
+ <p class="muted small" style="margin:0">La note est la moyenne de 4 critères, calculés à partir du travail réel enregistré dans l’application : appels clôturés, documents de préparation remplis, cotes encodées et devoirs hebdomadaires composés.</p>
+ <button class="btn grad sm" data-act="pf-all" style="align-self:flex-start">${ic('phone',16)} Envoyer le classement</button></section>
+ ${L.map((x,i)=>{const lv=perfLvl(x.score);return `<section class="card pad stack pf-card"><div class="pf-h">${avatar(x.p)}<div class="grow"><b>${i+1}. ${h(x.p.nom)}</b><small class="muted">${h(x.cls.map(c=>S.classes[c].nom).join(', '))}</small></div><div class="pf-s"><b class="num">${x.score} %</b><span class="pill ${lv[0]}">${lv[1]}</span></div></div>
+ ${perfBar('1. Registre d’appel',x.M.appel,`${x.aF} jour${x.aF>1?'s':''} clôturé${x.aF>1?'s':''} sur ${x.aT}`)}
+ ${perfBar('2. Préparations',x.M.prep,`${x.pF} jour${x.pF>1?'s':''} préparé${x.pF>1?'s':''} sur ${x.pT} · ${x.nF} document${x.nF>1?'s':''}`)}
+ ${perfBar('3. Cotation',x.M.cote,x.cper.map(([k,v])=>`${k.startsWith('ex')?'Examen':perLbl(k)} ${v} %`).join(' · ')||'Aucune période commencée')}
+ ${perfBar('4. Composition',x.M.comp,`${x.dF} semaine${x.dF>1?'s':''} sur ${x.dT} avec devoir hebdo · ${x.nI} interro${x.nI>1?'s':''} · ${x.nE} examen${x.nE>1?'s':''}`)}
+ <button class="btn sm" data-act="pf-wa" data-id="${h(x.p.id)}" style="align-self:flex-start">${ic('phone',16)} Envoyer à ${h(x.p.nom.split(' ')[0])} (WhatsApp)</button></section>`}).join('')||'<div class="card empty"><h3>Aucun enseignant avec une classe</h3></div>'}
+ </div>`)}
+function perfText(x){const lv=perfLvl(x.score);const M=x.M;const f=v=>v==null?'–':v+' %';
+ return `*${ECO().nom}*\n*Performance de l’enseignant* · ${perfLabel()}\n\n${x.p.nom} · ${x.cls.map(c=>S.classes[c].nom).join(', ')}\n*Note : ${x.score} % (${lv[1]})*\n\n1. Registre d’appel : ${f(M.appel)} (${x.aF}/${x.aT} jours clôturés)\n2. Préparations : ${f(M.prep)} (${x.pF}/${x.pT} jours, ${x.nF} documents)\n3. Cotation : ${f(M.cote)} (${x.cper.map(([k,v])=>`${k.startsWith('ex')?'Examen':perLbl(k)} ${v} %`).join(', ')})\n4. Composition : ${f(M.comp)} (${x.dF}/${x.dT} semaines avec devoir hebdo, ${x.nI} interro, ${x.nE} examen)\n\n${x.score>=85?'Félicitations, continuez ainsi.':x.score>=70?'Bon travail. Encore un effort sur les points les plus faibles.':'Veuillez améliorer rapidement les points les plus faibles.'}\n— La Direction`}
+function perfShare(t,tel){const n=waNum(tel);if(n){const a=document.createElement('a');a.href=`https://wa.me/${n}?text=${encodeURIComponent(t)}`;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}else if(navigator.share)navigator.share({text:t}).catch(()=>{});else copyTxt(t)}
+
 /* ---------- Activités spéciales (journée culturelle…) ---------- */
 const fmtFC=n=>NF2.format(Math.round(+n||0)).replace(/ | /g,' ')+' FC';
 const actPays=aid=>Object.entries(S.actpay||{}).map(([id,p])=>({id,...p})).filter(p=>p.actId===aid);
@@ -5100,6 +5147,9 @@ const A={
   rkey:b=>rapportSheet(S.rEl,b.dataset.v),
   ai:b=>aiRewrite(b.dataset.f,b.dataset.v),
   'pc-el':b=>eleveFinSheet(b.dataset.id),
+  'pf-r':b=>{S.pfR=b.dataset.v;render()},
+  'pf-wa':b=>{const p=ensList().find(x=>x.id===b.dataset.id);const x=p&&perfOf(p);if(x)perfShare(perfText(x),p.tel||p.telephone||'')},
+  'pf-all':()=>{const L=ensList().filter(p=>!isGest(p)).map(perfOf).filter(Boolean).sort((a,b)=>b.score-a.score);perfShare(`*${ECO().nom}*\n*Performance des enseignants* · ${perfLabel()}\n\n`+L.map((x,i)=>`${i+1}. ${x.p.nom} (${x.cls.map(c=>S.classes[c].nom.replace(' année primaire','')).join(', ')}) : *${x.score} %* ${perfLvl(x.score)[1]}\n   Appel ${x.M.appel??'–'} % · Prép. ${x.M.prep??'–'} % · Cotes ${x.M.cote??'–'} % · Compo. ${x.M.comp??'–'} %`).join('\n')+'\n\n— La Direction','')},
   'pc-part':b=>{S.pPart=b.dataset.v;render();scrollTo(0,0)},
   'act-open':b=>{S.actId=b.dataset.id;S.aCls='';S.aFil='tous';S.aq='';render();scrollTo(0,0)},
   'act-back':()=>{S.actId='';render();scrollTo(0,0)},

@@ -1641,6 +1641,7 @@ body.fs-on{overflow:hidden}
 .dvp .dvp-meta{margin-top:7px}.dvp .dvp-meta span{padding:4px 10px}.dvp .dvp-meta b{font-size:12px}
 .ph-row{padding:14px 16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid rgba(255,255,255,.08)}.ph-row:last-child{border-bottom:0}.ph-top{display:flex;gap:12px;align-items:center}.ph-m{display:block;font-size:18px;white-space:nowrap}.ph-d{display:block;font-size:13.5px;opacity:.8;line-height:1.35}.ph-act{display:flex;gap:8px;flex-wrap:wrap;padding-left:52px}.ph-act .btn{flex:1 1 auto;justify-content:center}
 .sv{width:100%;border-collapse:collapse;font-size:14px}.sv th,.sv td{padding:9px 5px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}.sv th{font-size:11.5px;letter-spacing:.02em;opacity:.75}.sv .sv-c{text-align:left;white-space:normal;min-width:110px;padding-left:12px;font-weight:600}.sv td small{opacity:.6;font-size:11px}.sv-ok{color:#5ee3a1;font-weight:700}.sv-mid{color:#ffbe5c;font-weight:700}.sv-no{opacity:.45}.sv tfoot td{border-bottom:0;padding-top:12px}.sv-day{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}.sv-day:last-child{border-bottom:0}.sv-dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sv-dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14px}.sv-dl>span{display:contents}.sv-dl>span>i{font-style:normal}.sv-dl>span>em{font-style:normal;text-align:right;white-space:nowrap}.sv-dl small{opacity:.6}
+.gi.auto{background:rgba(124,92,255,.14)!important;border-style:dashed!important;color:#cbbcff!important;font-weight:700}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -1800,7 +1801,9 @@ const TRS=()=>isSec()?['t1','t2']:['t1','t2','t3'];const PERS=()=>TRS().flatMap(
 const tShort=t=>t==='an'?'Année':isSec()?t.replace('t','S'):t.toUpperCase();const triMot=()=>isSec()?'semestre':'trimestre';
 const isNum=x=>typeof x==='number';
 const nid=(e,c)=>e+'__'+c;
-const noteOf=(eid,cid,t)=>S.notes[nid(eid,cid)]?.[t]||{};
+const AUTO=k=>Object.values(PER).some(a=>a[1]===k);
+const noteOf=(eid,cid,t)=>{const n=S.notes[nid(eid,cid)]?.[t]||{};if(PER[t]&&isNum(n.ex))return{...n,[PER[t][1]]:Math.round(n.ex/2*100)/100};return n};
+const lkc=(lk,k)=>AUTO(k)?' auto" readonly tabindex="-1" title="Examen ÷ 2 : calculé automatiquement':lk?' lock" readonly title="Clôturé : ne se modifie plus':'';
 const perLbl=k=>{const n=+k.slice(1);return (n===1?'1re':n+'e')+' P'};
 const perLong=k=>{const n=+k.slice(1);return (n===1?'1re':n+'e')+' période'};
 function V(eid,c,key){
@@ -2087,7 +2090,7 @@ function ficheHtml(cls,es){
     if(r.t==='dom')rows+=`<tr class="fd"><th colspan="2">${h(r.nom)}</th></tr>`;
     else if(r.t==='br')rows+=`<tr class="fb"><th colspan="2">${h(r.nom)}</th></tr>`;
     else if(r.t==='c'){const v=V(e.id,r,k),m=MX(r,k),lk=cellLocked(e.id,r.id,k);mx+=m;if(v!=null){tot+=v;n++}
-      rows+=`<tr><td class="nm">${h(r.nom)}</td><td class="ct"><input class="gi${lk?' lock':''}" ${lk?'readonly title="Clôturé : ne se modifie plus"':''} id="f_${h(r.id)}" data-e="${h(e.id)}" data-k="${k}" data-c="${h(r.id)}" inputmode="decimal" autocomplete="off" aria-label="${h(r.nom)}, ${kl(k)}, ${h(nomComplet(e))}, maximum ${fmt(m)}" value="${v==null?'':fmt(v)}"><small class="num">/${fmt(m)}</small></td></tr>`}
+      rows+=`<tr><td class="nm">${h(r.nom)}</td><td class="ct"><input class="gi${lkc(lk,k)}" id="f_${h(r.id)}" data-e="${h(e.id)}" data-k="${k}" data-c="${h(r.id)}" inputmode="decimal" autocomplete="off" aria-label="${h(r.nom)}, ${kl(k)}, ${h(nomComplet(e))}, maximum ${fmt(m)}" value="${v==null?'':fmt(v)}"><small class="num">/${fmt(m)}</small></td></tr>`}
   }
   return `<div class="eh"><span class="path">${TRI[t]}</span><h3>${kl(k)}</h3>
     <div class="seg" role="group" aria-label="Période">${ks.map(x=>`<button data-act="cper" data-v="${x}" aria-pressed="${x===k}">${kl(x)}</button>`).join('')}</div></div>
@@ -2121,8 +2124,8 @@ function entryHtml(cls,es){
   }
   const ks=[...PER[t],EXK[t]];
   return head+`<button class="btn sm" data-act="pond" style="align-self:flex-start">${ic('book',16)} Voir la pondération de tous les cours</button><div class="egrid" id="egridw"><table class="etab"><thead><tr><th class="nm"></th><th colspan="4">${TRI[t]} · ${PER[t].map(perLong).join(' + ')} + examen</th></tr>
-   <tr><th class="nm">Élève</th>${ks.map(k=>`<th>${k.startsWith('ex')?'Examen':perLong(k)}<small>/${fmt(MX(c,k))}</small></th>`).join('')}<th>Total<small>/${fmt(4*c.max)}</small></th></tr></thead><tbody>
-   ${es.map((e,n)=>`<tr data-e="${h(e.id)}" class="${e.id===S.sel?'sel':''}"><td class="nm"><button data-act="selel" data-id="${h(e.id)}"><i>${n+1}</i>${h(e.nom)} ${h(e.prenom||'')}</button></td>${ks.map(k=>{const v=V(e.id,c,k);const lk=cellLocked(e.id,c.id,k);return `<td><input class="gi${lk?' lock':''}" ${lk?'readonly title="Clôturé : ne se modifie plus"':''} id="g_${h(e.id)}_${k}" data-e="${h(e.id)}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${h(c.nom)}, ${k.startsWith('ex')?'examen':perLong(k)}, ${h(nomComplet(e))}, maximum ${fmt(MX(c,k))}" value="${v==null?'':fmt(v)}"></td>`}).join('')}<td class="tt" id="tt_${h(e.id)}">${fmt(V(e.id,c,t))}</td></tr>`).join('')}
+   <tr><th class="nm">Élève</th>${ks.map(k=>`<th>${k.startsWith('ex')?'Examen':perLong(k)+(AUTO(k)?' = Ex ÷ 2':'')}<small>/${fmt(MX(c,k))}</small></th>`).join('')}<th>Total<small>/${fmt(4*c.max)}</small></th></tr></thead><tbody>
+   ${es.map((e,n)=>`<tr data-e="${h(e.id)}" class="${e.id===S.sel?'sel':''}"><td class="nm"><button data-act="selel" data-id="${h(e.id)}"><i>${n+1}</i>${h(e.nom)} ${h(e.prenom||'')}</button></td>${ks.map(k=>{const v=V(e.id,c,k);const lk=cellLocked(e.id,c.id,k);return `<td><input class="gi${lkc(lk,k)}" id="g_${h(e.id)}_${k}" data-e="${h(e.id)}" data-k="${k}" inputmode="decimal" autocomplete="off" aria-label="${h(c.nom)}, ${k.startsWith('ex')?'examen':perLong(k)}, ${h(nomComplet(e))}, maximum ${fmt(MX(c,k))}" value="${v==null?'':fmt(v)}"></td>`}).join('')}<td class="tt" id="tt_${h(e.id)}">${fmt(V(e.id,c,t))}</td></tr>`).join('')}
    </tbody></table></div>
    <div class="ehint"><span>Tapez les points puis passez à la case suivante. Ils se reportent tout de suite dans le bulletin.</span><span class="saved" id="saved"></span></div>`;
 }
@@ -2163,7 +2166,7 @@ function gradeInput(inp){
     else{const f=inp.dataset.f,k=inp.dataset.k,v=inp.value.trim();doc[f]=doc[f]||{};if(v)doc[f][k]=v;else delete doc[f][k]}
     S.notes={...S.notes,[id]:doc};saveNote(id);refreshBul();return}
   const c=(cls.cours||[]).find(x=>x.id===(inp.dataset.c||S.cours));if(!c)return;
-  const key=inp.dataset.k,t=TOF[key],k=key.startsWith('ex')?'ex':key,max=MX(c,key);
+  const key=inp.dataset.k,t=TOF[key],k=key.startsWith('ex')?'ex':key,max=MX(c,key);if(AUTO(key))return;
   const raw=inp.value.trim().replace(',','.');const v=raw===''?null:Number(raw);
   if(raw!==''&&(isNaN(v)||v<0||v>max)){inp.classList.add('bad');const s=$('#saved');if(s)s.textContent=`Maximum ${fmt(max)} pour cette case`;return}
   inp.classList.remove('bad');
@@ -2173,6 +2176,7 @@ function gradeInput(inp){
   if(!isDir()||!doc.log?.[key])doc.log={...(doc.log||{}),[key]:today()};doc.by=meId();
   S.notes={...S.notes,[id]:doc};
   const tt=document.getElementById('tt_'+eid);if(tt)tt.textContent=fmt(V(eid,c,t));ficheTot();if(inp.dataset.fix)detTot(eid);
+  if(k==='ex'&&PER[t]){const pk=PER[t][1];document.querySelectorAll(`input.gi.auto[data-e="${eid}"][data-k="${pk}"]`).forEach(x=>{if(!x.dataset.c||x.dataset.c===c.id){const w=V(eid,c,pk);x.value=w==null?'':fmt(w)}})}
   saveNote(id);refreshBul();
   const cb=$('#cbarC');if(cb){const t2=document.createElement('div');t2.innerHTML=barCotes(S.cid);cb.replaceWith(t2.firstElementChild)}
 }
@@ -3780,9 +3784,9 @@ function palmDetail(cid,key,chips){
   const cls=S.classes[cid],cours=cls.cours||[];const list=blkLast(palmData(cid,key).list,r=>r.e.id);const edit=key[0]==='p'||key.startsWith('ex');const MT=sum(cours.map(c=>MX(c,key)));
   if(!cours.length)return `<div class="card empty"><h3>Cette classe n’a pas encore de cours</h3></div>`;
   const fs=!!S.detFS;
-  return `<div class="dfs${fs?' on':''}">${fs?`<div class="dfs-h"><div><b>${h(cls.nom)}</b><small>Points par branche · ${h(keyName(key))}</small></div><button class="btn sm grad" data-act="detfs">Fermer</button></div>${chips||''}`:''}<p class="muted small dfs-hide" style="margin:0">${edit?'Les élèves sont classés du premier au dernier. Pour corriger une erreur, touchez la cote, tapez la bonne valeur : elle s’enregistre et le bulletin se met à jour.':'Totaux en lecture seule. Pour corriger une cote, choisissez une <b>période</b> ou un <b>examen</b> ci-dessus.'} Faites glisser le tableau vers la gauche pour voir toutes les branches.</p>
+  return `<div class="dfs${fs?' on':''}">${fs?`<div class="dfs-h"><div><b>${h(cls.nom)}</b><small>Points par branche · ${h(keyName(key))}</small></div><button class="btn sm grad" data-act="detfs">Fermer</button></div>${chips||''}`:''}${AUTO(key)?`<div class="card pad small" style="border:1px dashed rgba(203,188,255,.5);margin:0"><b>${h(perLong(key))} = points de l’examen ÷ 2</b>, dans tous les cours, calculés automatiquement. Pour changer une cote, corrigez l’examen.</div>`:''}<p class="muted small dfs-hide" style="margin:0">${edit?'Les élèves sont classés du premier au dernier. Pour corriger une erreur, touchez la cote, tapez la bonne valeur : elle s’enregistre et le bulletin se met à jour.':'Totaux en lecture seule. Pour corriger une cote, choisissez une <b>période</b> ou un <b>examen</b> ci-dessus.'} Faites glisser le tableau vers la gauche pour voir toutes les branches.</p>
   <div class="tblwrap dwrap" id="dwrap"><table class="dtab"><thead><tr><th class="pl">Pl.</th><th class="nm">Élève</th>${cours.map(c=>`<th class="br"><span>${h(c.nom)}</span><small class="num">/${fmt(MX(c,key))}</small></th>`).join('')}<th class="tt">Total<small class="num">/${fmt(MT)}</small></th><th class="tt">%</th></tr></thead><tbody>
-  ${list.map(r=>{const e=r.e;if(hid(e.id))return `<tr class="blkrow"><td class="pl num">–</td><td class="nm">${h(e.nom)} ${h(e.postnom||'')} <span>${h(e.prenom||'')}</span></td><td colspan="${cours.length+2}" class="blkc">${BLKTXT}</td></tr>`;return `<tr data-e="${h(e.id)}"><td class="pl num">${r.p||'–'}</td><td class="nm">${h(e.nom)} ${h(e.postnom||'')} <span>${h(e.prenom||'')}</span></td>${cours.map(c=>{const v=V(e.id,c,key);return edit?`<td><input class="gi" data-e="${h(e.id)}" data-k="${key}" data-c="${h(c.id)}" data-fix="1" inputmode="decimal" autocomplete="off" aria-label="${h(c.nom)}, ${h(nomComplet(e))}, maximum ${fmt(MX(c,key))}" value="${v==null?'':fmt(v)}"></td>`:`<td class="ro num">${v==null?'·':fmt(v)}</td>`}).join('')}<td class="dt-t num">${r.tot==null?'–':fmt(r.tot)}</td><td class="dt-p num ${r.pct==null?'':r.pct>=50?'ok':'ko'}">${pctf(r.pct)}</td></tr>`}).join('')}
+  ${list.map(r=>{const e=r.e;if(hid(e.id))return `<tr class="blkrow"><td class="pl num">–</td><td class="nm">${h(e.nom)} ${h(e.postnom||'')} <span>${h(e.prenom||'')}</span></td><td colspan="${cours.length+2}" class="blkc">${BLKTXT}</td></tr>`;return `<tr data-e="${h(e.id)}"><td class="pl num">${r.p||'–'}</td><td class="nm">${h(e.nom)} ${h(e.postnom||'')} <span>${h(e.prenom||'')}</span></td>${cours.map(c=>{const v=V(e.id,c,key);return edit?`<td><input class="gi${lkc(false,key)}" data-e="${h(e.id)}" data-k="${key}" data-c="${h(c.id)}" data-fix="1" inputmode="decimal" autocomplete="off" aria-label="${h(c.nom)}, ${h(nomComplet(e))}, maximum ${fmt(MX(c,key))}" value="${v==null?'':fmt(v)}"></td>`:`<td class="ro num">${v==null?'·':fmt(v)}</td>`}).join('')}<td class="dt-t num">${r.tot==null?'–':fmt(r.tot)}</td><td class="dt-p num ${r.pct==null?'':r.pct>=50?'ok':'ko'}">${pctf(r.pct)}</td></tr>`}).join('')}
   </tbody></table></div><div class="ehint"><span class="dfs-hide">${edit?'Le classement se remet en ordre quand vous changez de période ou rouvrez la page.':''}</span><span class="saved" id="saved"></span></div></div>`;
 }
 function tabPalm(){

@@ -3524,11 +3524,10 @@ const EXK_H=1123,EXK_M=20,EXK_CAP=EXK_H-2*EXK_M;
 const exkN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 /* Regroupement demandé par la direction : chaque ligne = une feuille, dans cet ordre */
 const EXK_PLAN={
- '6':[['histoire','geograph'],['gram|conj|analyse'],['orthograph'],['numeration','operation'],['grandeur','geometr'],['probleme','anatomie','physique']],
- '5':[['histoire','geograph'],['gram|conj|analyse'],['vocabulaire|exp\\. orale|expression orale','lect']],
+ '6':[['histoire','geograph'],['gram|conj|analyse'],['orthograph|vocabulaire'],['numeration','operation'],['botaniq|anatomie|zoolog'],['probleme']],
+ '5':[['histoire','geograph'],['gram|conj|analyse'],['vocabulaire|exp\\. orale|expression orale'],['geometr','grandeur'],['anatomie|zoolog|botaniq|science']],
  '4':[['gram|conj|analyse'],['operation','numeration'],['grandeur','geometr'],['zoolog|botaniq|science|geolog','orthograph|redaction'],['probleme']],
  '3':[['histoire','geograph','grandeur'],['operation','numeration','technolog'],['gram|conj|analyse'],['zoolog|botaniq|science','geometr'],['probleme','orth|redaction','vocabulaire|exp\\. orale']]};
-EXK_PLAN['5'].push(['geometr','grandeur'],['anatomie|physique|zoolog|botaniq|science']);
 function exkPlanOf(cid){const c=S.config.exkPlan?.[cid];if(c)return c;const m=(S.classes[cid]?.nom||'').match(/^(\d)/);return m&&!isSec()?EXK_PLAN[m[1]]||null:null}
 function exkUnits(cid){const seen=new Set();const L=dvList(cid,'examen').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||'').localeCompare(b.at||''));const out=[];
  for(const d of L){const sig=JSON.stringify(d.q||[]);if(seen.has(sig))continue;seen.add(sig);
@@ -3537,7 +3536,7 @@ function exkUnits(cid){const seen=new Set();const L=dvList(cid,'examen').sort((a
 /* feuilles : [[unité,…],…] selon le plan de la classe, puis les cours restants deux par deux */
 function exkSheets(cid){const U=exkUnits(cid);const plan=exkPlanOf(cid)||[];const used=new Set();const out=[];
  for(const row of plan){const sh=[];row.forEach(pt=>{const re=new RegExp(pt);U.forEach((u,i)=>{if(!used.has(i)&&re.test(exkN(u.br))){used.add(i);sh.push(u)}})});if(sh.length)out.push(sh)}
- const rest=U.filter((u,i)=>!used.has(i));for(let i=0;i<rest.length;i+=2)out.push(rest.slice(i,i+2));return out}
+ const rest=U.filter((u,i)=>!used.has(i));if(plan.length&&!S.ekAll){out.rest=rest;return out}for(let i=0;i<rest.length;i+=2)out.push(rest.slice(i,i+2));out.rest=[];return out}
 function exkQ(q,n){const P=+q.pts||0;let ans='';
  if(q.t==='qcm'){const C=dvChs(q);const pic=C.some(x=>x.im);
   ans=pic?`<div class="dvchp">${C.map((x,k)=>`<div class="dvcp">${x.im?`<span>${ilImg(x.im)}</span>`:''}${x.c.trim()?`<b>${h(x.c)}</b>`:''}<span><i></i>${'abcdefgh'[k]}</span></div>`).join('')}</div>`
@@ -3598,12 +3597,13 @@ async function exkPDF(cid){const dl=window.claude?.use?await claude.use('downloa
  catch(err){if(err?.code!=='declined')toast('Impossible de créer le PDF. Vérifiez la connexion.')}}
 /* Aperçu à l'écran : les feuilles telles qu'elles seront imprimées (exemple avec le premier élève) */
 function vExkPrev(){if(!isDir()){S.view='prof';return screen()}const cid=S.ekCid;const cls=S.classes[cid];if(!cls){S.view='devall';return screen()}
- const n=exkUnits(cid).length;const es=elevesOf(cid).filter(e=>!hid(e.id));
+ const n=exkSheets(cid).flat().length;const es=elevesOf(cid).filter(e=>!hid(e.id));
  setTimeout(exkPrevFill,30);
  return band({back:'devall',kicker:'Composition · Examens',title:cls.nom,sub:'Aperçu des feuilles à imprimer'})+page(`<div class="stack">
   <div class="card pad stack"><div class="pc-day3 num"><div><b id="ek-nf">…</b><span>feuille${''}s A4 par élève</span></div><div><b>${n}</b><span>cours</span></div><div><b>${es.length}</b><span>élèves</span></div></div>
   <p class="muted small" style="margin:0">Exemple avec ${es[0]?h(nomComplet(es[0])):'un élève'}. Chaque élève reçoit ses feuilles avec sa photo et son nom sur chaque cours. Coupez sur les lignes ✂.</p>
   <button class="btn grad" data-act="exk-pdf" data-id="${h(cid)}">${ic('doc',16)} Télécharger le PDF pour imprimer</button></div>
+  ${(()=>{const R=exkSheets(cid).rest||[];const pl=exkPlanOf(cid);return pl&&(R.length||S.ekAll)?`<div class="card pad stack" style="border:1px dashed rgba(255,190,92,.6)"><b>${S.ekAll?'Tous les cours sont inclus':'Cours non imprimés'}</b><p class="muted small" style="margin:0">${S.ekAll?'Les cours qui ne sont pas dans vos regroupements sont ajoutés à la fin, deux par feuille.':`Ces examens composés ne sont pas dans vos regroupements, ils ne seront pas imprimés : ${h(R.map(u=>u.br).join(', '))}.`}</p><button class="btn sm" data-act="ek-all" style="align-self:flex-start">${S.ekAll?'Imprimer seulement les regroupements':'Les ajouter à la fin'}</button></div>`:''})()}
   <div id="ek-prev" class="stack"><div class="card pad muted small">Préparation de l’aperçu…</div></div></div>`)}
 let ekTok=0;
 async function exkPrevFill(){const box=document.getElementById('ek-prev');if(!box)return;const tok=++ekTok;const cid=S.ekCid;const e=elevesOf(cid).filter(x=>!hid(x.id))[0]||null;
@@ -5261,7 +5261,7 @@ const A={
     {t:'qcm',br:ci,q:'Avant de manger, je me lave les mains avec :',ch:['du savon','du sable'],bon:0,pts:1,img:{id:'main',n:1,pos:'droite'}}]}
   else S.dv.q=B.length?B.flatMap(b=>[dvQ('qcm',b),dvQ('txt',b)]):[dvQ('qcm'),dvQ('qcm'),dvQ('txt'),dvQ('txt')];if(!S.dv.consignes)S.dv.consignes=DV_CONS;S.dvSel=-1;S.dvDirty=true;dvRe()},
   'dv-del':async b=>{if(!arm(b))return;const id=b.dataset.id||S.dv?.id;if(id)dvForget(id);if(id)await del('devoirs',id);closeSheet();S.dv=null;S.view='classe';S.ctab='dev';render();toast('Composition supprimée.')},
-  'exk-pdf':b=>{if(isDir())exkPDF(b.dataset.id)},'exk-prev':b=>{if(!isDir())return;S.ekCid=b.dataset.id;S.view='exkprev';render();scrollTo(0,0)},
+  'exk-pdf':b=>{if(isDir())exkPDF(b.dataset.id)},'ek-all':()=>{S.ekAll=!S.ekAll;render()},'exk-prev':b=>{S.ekAll=false;if(!isDir())return;S.ekCid=b.dataset.id;S.view='exkprev';render();scrollTo(0,0)},
   'dv-pdf':b=>{if(!isDir())return;const sem=dvSem();const v=b.dataset.v;let groups=[],name='';
     if(v==='one'){const d=S.devoirs[b.dataset.id];if(!d)return;groups=[{cls:S.classes[d.classeId],eleves:elevesOf(d.classeId),devs:[{id:b.dataset.id,...d}]}];name=`${DVT[dvTy(d)].t} - ${S.classes[d.classeId]?.nom||''}`}
     else if(v==='cls'){const c=b.dataset.id||S.cid;groups=[{cls:S.classes[c],eleves:elevesOf(c),devs:dvOf(c,sem)}];name=`Devoirs - ${S.classes[c]?.nom||''} - semaine du ${dfr(sem).replace(/\//g,'-')}`}

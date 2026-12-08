@@ -1643,6 +1643,35 @@ body.fs-on{overflow:hidden}
 .sv{width:100%;border-collapse:collapse;font-size:14px}.sv th,.sv td{padding:9px 5px;text-align:center;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap}.sv th{font-size:11.5px;letter-spacing:.02em;opacity:.75}.sv .sv-c{text-align:left;white-space:normal;min-width:110px;padding-left:12px;font-weight:600}.sv td small{opacity:.6;font-size:11px}.sv-ok{color:#5ee3a1;font-weight:700}.sv-mid{color:#ffbe5c;font-weight:700}.sv-no{opacity:.45}.sv tfoot td{border-bottom:0;padding-top:12px}.sv-day{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07)}.sv-day:last-child{border-bottom:0}.sv-dh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sv-dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;font-size:14px}.sv-dl>span{display:contents}.sv-dl>span>i{font-style:normal}.sv-dl>span>em{font-style:normal;text-align:right;white-space:nowrap}.sv-dl small{opacity:.6}
 .gi.auto{background:rgba(124,92,255,.14)!important;border-style:dashed!important;color:#cbbcff!important;font-weight:700}
 .pf-h{display:flex;gap:12px;align-items:center}.pf-h small{display:block}.pf-s{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px}.pf-s b{font-size:22px}.pf-card{text-align:left}.pf-card>*{width:100%}.pf-card>.btn{width:auto}.pf-row{display:flex;flex-direction:column;gap:5px;align-self:stretch;text-align:left}.pf-row small{font-size:12.5px;display:block;text-align:left}.pf-l{display:flex;justify-content:space-between;gap:10px;font-weight:600;width:100%}.pf-bar{width:100%;height:8px;border-radius:6px;background:rgba(255,255,255,.08);overflow:hidden}.pf-bar i{display:block;height:100%;border-radius:6px}
+
+.exk-pg{box-sizing:border-box;background:#fff;color:#000;font-family:'Outfit',system-ui,sans-serif;display:flex;flex-direction:column}
+.exk-meas{font-family:'Outfit',system-ui,sans-serif;color:#000;background:#fff}
+.exk-b{border:1.3px solid #000;border-radius:8px;padding:7px 10px 6px}
+.exk-h{display:flex;gap:10px;align-items:stretch;border-bottom:1.3px solid #000;padding-bottom:6px}
+.exk-sc{flex:1;min-width:0;display:flex;gap:8px;align-items:center}
+.exk-sc img{width:34px;height:34px;object-fit:contain;filter:grayscale(1)}
+.exk-sc b{display:block;font-family:'Anton',Impact,sans-serif;font-weight:400;font-size:14px;letter-spacing:.03em;text-transform:uppercase;line-height:1.1}
+.exk-sc span{display:block;font-size:10.5px;font-weight:600;line-height:1.3}
+.exk-id{flex:none;width:300px;display:flex;gap:8px;border:1.3px solid #000;border-radius:7px;padding:5px 7px}
+.exk-ph{flex:none;width:50px;height:50px;border:1px dashed #777;border-radius:50%}
+.exk-c{flex:1;min-width:0}
+.exk-c small{display:block;font-size:8px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#333}
+.exk-c>b{display:block;font-size:12.5px;font-weight:800;line-height:1.15;margin-bottom:2px}
+.exk-nm{height:13px;border-bottom:1px dotted #555}
+.exk-pd{font-size:11px;font-weight:600;margin-top:3px}.exk-pd b{font-size:12px}
+.exk-q .dvq{padding:4px 0 4px;border-bottom:1px solid #ccc}.exk-q .dvq:last-child{border-bottom:0}
+.exk-q .dvq-h{gap:7px}.exk-q .dvq-h p{font-size:12px;line-height:1.3;padding-top:1px;font-weight:600;color:#000}
+.exk-q .dvn{width:19px;height:19px;font-size:10.5px;border-width:1.3px}
+.exk-q .dv-pts{font-size:10.5px;padding-top:2px;color:#000}
+.exk-q .dvch{gap:3px 14px;margin:4px 0 0 26px;font-size:11.5px;color:#000}
+.exk-q .dvch i,.exk-q .dvcp i{width:11px;height:11px;margin-top:1px}
+.exk-q .dvl{height:17px;margin-left:26px}
+.exk-q .dvbox{margin:4px 0 0 26px}
+.exk-q .dvchp{gap:6px;margin:4px 0 0 26px}.exk-q .dvcp{width:86px;padding:4px;border-radius:8px;gap:2px}.exk-q .dvcp img{width:44px;height:44px}.exk-q .dvcp b{font-size:10.5px}.exk-q .dvcp span{font-size:10px}
+.exk-q .dvi img{width:56px;height:56px}.exk-q .dvi.many img{width:34px;height:34px}.exk-q .dvq-u{padding:3px 0 0 26px}
+.exk-cut{position:relative;height:34px;display:flex;align-items:center}
+.exk-cut:before{content:'';position:absolute;left:-14px;right:-14px;top:50%;border-top:1.5px dashed #000}
+.exk-cut span{position:relative;margin:0 auto;background:#fff;padding:0 10px;font-size:10px;font-weight:700;letter-spacing:.06em}
 </style>
 <script>window.applyTheme&&applyTheme()</script>
 
@@ -3451,6 +3480,60 @@ async function dvPDF(groups,filename,text){
      else{pdf.setFontSize(8);pdf.setTextColor(90,96,120);pdf.text(pdfTxt(nomComplet(e)+' - '+(g.cls?.nom||'')+' (suite, page '+(i+1)+')'),A4W-12,7,{align:'right'})}})}}
   try{await dl.save({filename,data:pdf.output('blob'),text});toast('PDF prêt. Enregistrez-le ou envoyez-le sur WhatsApp pour l’impression.')}catch(err){if(err?.code!=='declined')toast('Le PDF n’a pas pu être partagé.')}
  }catch(err){toast('Impossible de créer le PDF.')}finally{host.remove()}}
+/* ---------- Examens de la classe : 2 cours par feuille A4, à couper en deux ---------- */
+const EXK_H=1123,EXK_M=22;
+function exkUnits(cid){const seen=new Set();const L=dvList(cid,'examen').sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.at||'').localeCompare(b.at||''));const out=[];
+ for(const d of L){const sig=JSON.stringify(d.q||[]);if(seen.has(sig))continue;seen.add(sig);
+  for(const g of dvGroups(d)){const P=sum(g.q.map(x=>+x.pts||0));const PD=dvPond(d,g.br);out.push({d,br:g.br,q:g.q,pond:PD!=null?PD:P})}}
+ return out}
+function exkQ(q,n){const P=+q.pts||0;let ans='';
+ if(q.t==='qcm'){const C=dvChs(q);const pic=C.some(x=>x.im);
+  ans=pic?`<div class="dvchp">${C.map((x,k)=>`<div class="dvcp">${x.im?`<span>${ilImg(x.im)}</span>`:''}${x.c.trim()?`<b>${h(x.c)}</b>`:''}<span><i></i>${'abcdefgh'[k]}</span></div>`).join('')}</div>`
+   :`<div class="dvch">${C.map((x,k)=>`<span><i></i><em>${'abcdefgh'[k]})</em> ${h(x.c)}</span>`).join('')}</div>`}
+ else ans=q.rep==='cadre'?`<div class="dvbox" style="height:${Math.max(2,+q.lig||3)*16}px"></div>`:'<div class="dvl"></div>'.repeat(Math.max(1,Math.min(6,+q.lig||3)));
+ const im=q.img&&ILLU.items[q.img.id]?`<div class="dvi${(q.img.n||1)>1?' many':''}">${Array.from({length:Math.min(12,Math.max(1,+q.img.n||1))},()=>ilImg(q.img.id)).join('')}</div>`:'';
+ const head=`<div class="dvq-h"><span class="dvn">${n}</span><p>${h(q.q||'')}</p><span class="dv-pts">…… / ${fmt(P)}</span></div>`;
+ const side=im&&q.img.pos!=='dessous';
+ return `<div class="dvq">${side?`<div class="dvq-s"><div class="dvq-m">${head}${ans}</div>${im}</div>`:`${head}${im?`<div class="dvq-u">${im}</div>`:''}${ans}`}</div>`}
+function exkBlock(cid,u,qs,start,cont){const E=ECO();const cls=S.classes[cid];
+ return `<div class="exk-b"><div class="exk-h"><div class="exk-sc"><img src="${eLogo()}" alt=""><div><b>${h(E.nom)}</b><span>${h(cls?.nom||'')} · Année scolaire ${ANNEE.replace('–',' - ')}</span><span>Examen du ${h(TRI[TOF[u.d.per]]||'1er trimestre').toLowerCase()}${u.d.date?' · '+h(dfr(u.d.date)):''}</span></div></div>
+  <div class="exk-id"><div class="exk-ph"></div><div class="exk-c"><small>Cours</small><b>${h(u.br)}${cont?' (suite)':''}</b><small>Élève</small><div class="exk-nm"></div><div class="exk-pd">Pondération : <b>…… / ${fmt(u.pond)}</b></div></div></div></div>
+  <div class="exk-q">${qs.map((q,i)=>exkQ(q,start+i+1)).join('')}</div></div>`}
+async function exkLayout(cid,host){const U=exkUnits(cid);if(!U.length)return[];const W=794-2*EXK_M;const CAP=EXK_H-2*EXK_M;
+ host.innerHTML=`<div class="exk-meas" style="width:${W}px"></div>`;const M=host.firstElementChild;
+ const hOf=async html=>{M.innerHTML=html;await Promise.all([...M.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));return M.firstElementChild.offsetHeight};
+ // découpe les cours trop longs pour une page
+ const B=[];for(const u of U){let i=0,cont=false;while(i<u.q.length){let n=u.q.length-i;let hh=await hOf(exkBlock(cid,u,u.q.slice(i,i+n),i,cont));
+   while(hh>CAP&&n>1){n--;hh=await hOf(exkBlock(cid,u,u.q.slice(i,i+n),i,cont))}
+   B.push({html:exkBlock(cid,u,u.q.slice(i,i+n),i,cont),h:hh});i+=n;cont=true}}
+ // 2 cours au plus par feuille, dans l'ordre, en remplissant au mieux
+ const used=new Array(B.length).fill(false);const P=[];const GAP=34;
+ for(let i=0;i<B.length;i++){if(used[i])continue;used[i]=true;const pg=[B[i]];let rest=CAP-B[i].h-GAP;
+  let best=-1;for(let j=i+1;j<B.length;j++)if(!used[j]&&B[j].h<=rest&&(best<0||B[j].h>B[best].h))best=j;
+  if(best>=0){used[best]=true;pg.push(B[best])}P.push(pg)}
+ return P}
+function exkPageHTML(pg){return `<div class="exk-pg" style="width:794px;height:${EXK_H}px;padding:${EXK_M}px">${pg.map(b=>b.html).join('<div class="exk-cut"><span>✂ Couper ici</span></div>')}</div>`}
+async function exkBuild(cid,eleves){try{await loadLibs()}catch(err){throw new Error('libs')}
+ const {jsPDF}=window.jspdf;const pdf=new jsPDF({unit:'mm',format:'a4',orientation:'portrait'});const k=210/794;
+ const host=document.createElement('div');host.className='exk-host';host.style.cssText='position:fixed;left:-10000px;top:0;background:#fff';document.body.appendChild(host);
+ try{const P=await exkLayout(cid,host);if(!P.length)return null;const pages=[];let ai=0;
+  for(const pg of P){host.innerHTML=exkPageHTML(pg);const node=host.firstElementChild;await Promise.all([...host.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
+   const nr=node.getBoundingClientRect();const box=el=>{const r=el.getBoundingClientRect();return{x:(r.left-nr.left)*k,y:(r.top-nr.top)*k,w:r.width*k,h:r.height*k}};
+   const ph=[...node.querySelectorAll('.exk-ph')].map(box),nm=[...node.querySelectorAll('.exk-nm')].map(box);
+   const cv=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true});pages.push({url:cv.toDataURL('image/jpeg',.88),alias:'ek'+(ai++),ph,nm})}
+  const cls=S.classes[cid];let first=true;const L=eleves&&eleves.length?eleves:[null];
+  for(const e of L){const photo=e?await dvPhoto(e):null;const pa='ekp'+(ai++);
+   for(const p of pages){if(!first)pdf.addPage();first=false;pdf.addImage(p.url,'JPEG',0,0,210,297,p.alias);
+    if(e){p.ph.forEach(b=>{const s=Math.min(b.w,b.h);pdf.addImage(photo,'JPEG',b.x+(b.w-s)/2,b.y+(b.h-s)/2,s,s,pa)});
+     p.nm.forEach(b=>{pdf.setTextColor(10,10,10);pdf.setFont('helvetica','bold');pdf.setFontSize(9);const t=pdf.splitTextToSize(pdfTxt(nomComplet(e)),b.w);pdf.text(t.slice(0,2),b.x,b.y+3.2)})}}}
+  return{pdf,pages:pages.length,eleves:L.length,cls}}
+ finally{host.remove()}}
+async function exkPDF(cid){const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(!dl){toast('Le partage n’est pas disponible ici.');return}
+ const es=elevesOf(cid).filter(e=>!hid(e.id));toast('Préparation des examens de la classe…');
+ try{const r=await exkBuild(cid,es);if(!r){toast('Aucun examen composé pour cette classe.');return}
+  const nm=(S.classes[cid]?.nom||cid).replace(/\s+/g,'-');await dl.save({filename:`Examens-${nm}.pdf`,data:r.pdf.output('blob'),text:`Examens · ${S.classes[cid]?.nom||''} · ${r.pages} feuille(s) par élève`});toast('PDF prêt.')}
+ catch(err){if(err?.code!=='declined')toast('Impossible de créer le PDF.')}}
+
 function vDevAll(){if(!isDir()){S.view='prof';return screen()}const T=DVT[S.dvaT]?S.dvaT:'hebdo';const sem=dvSem();const ids=classIds();
  const CNT={hebdo:sum(ids.map(c=>dvOf(c,sem).length)),interro:sum(ids.map(c=>dvList(c,'interro').length)),examen:sum(ids.map(c=>dvList(c,'examen').length))};
  const SUBT={hebdo:'Toute l’école · par semaine',interro:'Toute l’école · par période',examen:'Toute l’école · par session'};const UN={hebdo:['devoir','devoirs'],interro:['interro','interros'],examen:['examen','examens']};
@@ -3463,6 +3546,7 @@ function vDevAll(){if(!isDir()){S.view='prof';return screen()}const T=DVT[S.dvaT
  else{const rows=ids.map(c=>({c,L:dvList(c,T)}));const done=rows.filter(r=>r.L.length).length;
   body=`<div class="card pad"><div class="pc-day3 num"><div><b>${done} / ${ids.length}</b><span>classes ont composé</span></div><div><b>${CNT[T]}</b><span>${UN[T][1]}</span></div><div><b>${sum(rows.map(r=>r.L.length*elevesOf(r.c).length))}</b><span>copies</span></div></div></div>
   ${rows.map(r=>`<section class="card pad stack dva-c"><div class="sec-h"><button class="elmain" data-act="dva-open" data-id="${h(r.c)}" style="text-align:left"><b class="h2" style="font-size:20px">${h(S.classes[r.c].nom)}</b></button>${r.L.length?`<span class="pill acc num">${r.L.length} ${UN[T][r.L.length>1?1:0]}</span>`:'<span class="pill warn">Aucun</span>'}</div>
+   ${T==='examen'&&r.L.length?`<button class="btn grad sm" data-act="exk-pdf" data-id="${h(r.c)}" style="align-self:flex-start">${ic('doc',16)} Tous les examens · 2 cours par feuille (PDF)</button>`:''}
    ${r.L.length?`<div class="list">${r.L.map(d=>`<div class="li dv-li" style="padding:8px 4px"><span class="grow"><span class="ttl" style="display:block">${h(d.titre||DVT[T].ti)}</span><span class="muted small">${h(dvWhen(d))} · ${h(d.branche||'')}</span></span><button class="btn sm" data-act="dva-prev" data-id="${h(d.id)}">Aperçu</button><button class="btn sm" data-act="dv-pdf" data-v="one" data-id="${h(d.id)}">PDF</button></div>`).join('')}</div>`:`<p class="muted small" style="margin:0">Pas encore ${T==='interro'?'d’interrogation':'d’examen'} pour cette classe.</p>`}</section>`).join('')}`}
  return band({back:'cdoc',home:true,kicker:'Direction',title:'Composition',sub:'Devoirs hebdomadaires, interrogations et examens · toute l’école'})+page(`<div class="stack">${seg}${body}</div>`)}
 function formEleve(id){
@@ -5097,6 +5181,7 @@ const A={
     {t:'qcm',br:ci,q:'Avant de manger, je me lave les mains avec :',ch:['du savon','du sable'],bon:0,pts:1,img:{id:'main',n:1,pos:'droite'}}]}
   else S.dv.q=B.length?B.flatMap(b=>[dvQ('qcm',b),dvQ('txt',b)]):[dvQ('qcm'),dvQ('qcm'),dvQ('txt'),dvQ('txt')];if(!S.dv.consignes)S.dv.consignes=DV_CONS;S.dvSel=-1;S.dvDirty=true;dvRe()},
   'dv-del':async b=>{if(!arm(b))return;const id=b.dataset.id||S.dv?.id;if(id)dvForget(id);if(id)await del('devoirs',id);closeSheet();S.dv=null;S.view='classe';S.ctab='dev';render();toast('Composition supprimée.')},
+  'exk-pdf':b=>{if(isDir())exkPDF(b.dataset.id)},
   'dv-pdf':b=>{if(!isDir())return;const sem=dvSem();const v=b.dataset.v;let groups=[],name='';
     if(v==='one'){const d=S.devoirs[b.dataset.id];if(!d)return;groups=[{cls:S.classes[d.classeId],eleves:elevesOf(d.classeId),devs:[{id:b.dataset.id,...d}]}];name=`${DVT[dvTy(d)].t} - ${S.classes[d.classeId]?.nom||''}`}
     else if(v==='cls'){const c=b.dataset.id||S.cid;groups=[{cls:S.classes[c],eleves:elevesOf(c),devs:dvOf(c,sem)}];name=`Devoirs - ${S.classes[c]?.nom||''} - semaine du ${dfr(sem).replace(/\//g,'-')}`}

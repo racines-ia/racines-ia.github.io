@@ -3582,7 +3582,7 @@ async function exkBuild(cid,eleves){await loadLibs();
   for(const pg of P){host.innerHTML=exkPageHTML(pg.blocks,pg.f);const node=host.firstElementChild;await Promise.all([...host.querySelectorAll('img')].map(im=>im.complete?0:new Promise(r=>{im.onload=im.onerror=r})));
    const nr=node.getBoundingClientRect();const box=el=>{const r=el.getBoundingClientRect();return{x:(r.left-nr.left)*k,y:(r.top-nr.top)*k,w:r.width*k,h:r.height*k}};
    const ph=[...node.querySelectorAll('.exk-ph')].map(box),nm=[...node.querySelectorAll('.exk-nm')].map(box);
-   const cv=await html2canvas(node,{scale:2,backgroundColor:'#ffffff',useCORS:true});pages.push({url:cv.toDataURL('image/jpeg',.88),alias:'ek'+(ai++),ph,nm,f:pg.f})}
+   const cv=await html2canvas(node,{scale:1.8,backgroundColor:'#ffffff',useCORS:true});pages.push({url:cv.toDataURL('image/jpeg',.85),alias:'ek'+(ai++),ph,nm,f:pg.f})}
   let first=true;const L=eleves&&eleves.length?eleves:[null];
   for(const e of L){const photo=e?await dvPhoto(e):null;const pa='ekp'+(ai++);
    for(const p of pages){if(!first)pdf.addPage();first=false;pdf.addImage(p.url,'JPEG',0,0,210,297,p.alias);
@@ -3590,11 +3590,17 @@ async function exkBuild(cid,eleves){await loadLibs();
      p.nm.forEach(b=>{pdf.setTextColor(0,0,0);pdf.setFont('helvetica','bold');const fs=Math.max(5.5,Math.min(9,p.f*0.75));pdf.setFontSize(fs);const t=pdf.splitTextToSize(pdfTxt(nomComplet(e)),b.w).slice(0,2);const lh=fs*0.42;const y0=t.length>1?b.y+lh*0.9:b.y+b.h-0.8;t.forEach((l,i)=>pdf.text(l,b.x,y0+i*lh))})}}}
   return{pdf,pages:pages.length,eleves:L.length}}
  finally{host.remove()}}
-async function exkPDF(cid){const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(!dl){toast('Le partage n’est pas disponible ici.');return}
- const es=elevesOf(cid).filter(e=>!hid(e.id));toast(`Préparation des examens · ${es.length} élève${es.length>1?'s':''}… patientez.`);
- try{const r=await exkBuild(cid,es);if(!r){toast('Aucun examen composé pour cette classe.');return}
-  const nm=(S.classes[cid]?.nom||cid).replace(/\s+/g,'-');await dl.save({filename:`Examens-${nm}.pdf`,data:r.pdf.output('blob'),text:`Examens · ${S.classes[cid]?.nom||''} · ${r.pages} feuille(s) par élève`});toast('PDF prêt.')}
- catch(err){if(err?.code!=='declined')toast('Impossible de créer le PDF. Vérifiez la connexion.')}}
+let ekFile=null;
+async function exkPDF(cid){if(ekFile?.busy)return;const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(!dl){toast('Le partage n’est pas disponible ici.');return}
+ const es=elevesOf(cid).filter(e=>!hid(e.id));const nm=(S.classes[cid]?.nom||cid).replace(/\s+/g,'-');ekFile={busy:true};
+ openSheet('PDF des examens',`<div class="stack"><p style="margin:0"><b>${h(S.classes[cid]?.nom||'')}</b> · ${es.length} élève${es.length>1?'s':''}</p><div id="ek-st" class="card pad muted small">Préparation des feuilles… cela peut prendre une minute, gardez l’application ouverte.</div><button class="btn grad" id="ek-send" data-act="ek-send" disabled>${ic('doc',16)} Envoyer le PDF (WhatsApp…)</button></div>`);
+ try{const r=await exkBuild(cid,es);if(!r){ekFile=null;closeSheet();toast('Aucun examen composé pour cette classe.');return}
+  const blob=r.pdf.output('blob');ekFile={blob,filename:`Examens-${nm}.pdf`,text:`Examens · ${S.classes[cid]?.nom||''} · ${r.pages} feuille(s) par élève`};
+  const st=document.getElementById('ek-st'),bt=document.getElementById('ek-send');
+  if(st)st.innerHTML=`<b style="color:var(--ink)">Le PDF est prêt</b> · ${r.pages*r.eleves} pages · ${(blob.size/1048576).toFixed(1)} Mo. Touchez le bouton pour l’envoyer sur WhatsApp ou l’enregistrer.`;if(bt)bt.disabled=false}
+ catch(err){ekFile=null;const st=document.getElementById('ek-st');if(st)st.textContent='Impossible de créer le PDF. Vérifiez la connexion puis réessayez.';else toast('Impossible de créer le PDF.')}}
+async function ekSend(){if(!ekFile?.blob)return;const dl=window.claude?.use?await claude.use('downloads').catch(()=>null):null;if(!dl){toast('Le partage n’est pas disponible ici.');return}
+ try{await dl.save({filename:ekFile.filename,data:ekFile.blob,text:ekFile.text});toast('PDF envoyé.')}catch(err){if(err?.code!=='declined')toast('Le PDF n’a pas pu être partagé. Réessayez.')}}
 /* Aperçu à l'écran : les feuilles telles qu'elles seront imprimées (exemple avec le premier élève) */
 function vExkPrev(){if(!isDir()){S.view='prof';return screen()}const cid=S.ekCid;const cls=S.classes[cid];if(!cls){S.view='devall';return screen()}
  const n=exkSheets(cid).flat().length;const es=elevesOf(cid).filter(e=>!hid(e.id));
@@ -5261,7 +5267,7 @@ const A={
     {t:'qcm',br:ci,q:'Avant de manger, je me lave les mains avec :',ch:['du savon','du sable'],bon:0,pts:1,img:{id:'main',n:1,pos:'droite'}}]}
   else S.dv.q=B.length?B.flatMap(b=>[dvQ('qcm',b),dvQ('txt',b)]):[dvQ('qcm'),dvQ('qcm'),dvQ('txt'),dvQ('txt')];if(!S.dv.consignes)S.dv.consignes=DV_CONS;S.dvSel=-1;S.dvDirty=true;dvRe()},
   'dv-del':async b=>{if(!arm(b))return;const id=b.dataset.id||S.dv?.id;if(id)dvForget(id);if(id)await del('devoirs',id);closeSheet();S.dv=null;S.view='classe';S.ctab='dev';render();toast('Composition supprimée.')},
-  'exk-pdf':b=>{if(isDir())exkPDF(b.dataset.id)},'ek-all':()=>{S.ekAll=!S.ekAll;render()},'exk-prev':b=>{S.ekAll=false;if(!isDir())return;S.ekCid=b.dataset.id;S.view='exkprev';render();scrollTo(0,0)},
+  'exk-pdf':b=>{if(isDir())exkPDF(b.dataset.id)},'ek-send':()=>ekSend(),'ek-all':()=>{S.ekAll=!S.ekAll;render()},'exk-prev':b=>{S.ekAll=false;if(!isDir())return;S.ekCid=b.dataset.id;S.view='exkprev';render();scrollTo(0,0)},
   'dv-pdf':b=>{if(!isDir())return;const sem=dvSem();const v=b.dataset.v;let groups=[],name='';
     if(v==='one'){const d=S.devoirs[b.dataset.id];if(!d)return;groups=[{cls:S.classes[d.classeId],eleves:elevesOf(d.classeId),devs:[{id:b.dataset.id,...d}]}];name=`${DVT[dvTy(d)].t} - ${S.classes[d.classeId]?.nom||''}`}
     else if(v==='cls'){const c=b.dataset.id||S.cid;groups=[{cls:S.classes[c],eleves:elevesOf(c),devs:dvOf(c,sem)}];name=`Devoirs - ${S.classes[c]?.nom||''} - semaine du ${dfr(sem).replace(/\//g,'-')}`}

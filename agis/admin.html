@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Admin — Conférence AGIS 2027</title>
+<meta name="theme-color" content="#120806">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#120806;color:#FFF1E2;font-family:Manrope,system-ui,sans-serif;font-size:16px;line-height:1.5}
+[hidden]{display:none!important}
+a{color:#FF8A1F}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.card{background:#1E0F0A;border:1px solid #3A1D12;border-radius:20px;padding:20px}
+.h{font-family:Cinzel,Georgia,serif;font-weight:800;margin:0}
+.lbl{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.fld{width:100%;padding:13px 14px;border-radius:12px;border:1px solid #5A2A14;background:#120806;color:#FFF1E2;font:inherit;outline:none}
+.fld:focus{border-color:#FF8A1F;box-shadow:0 0 0 3px rgba(255,138,31,.25)}
+.btn{min-height:48px;padding:0 20px;border-radius:999px;border:0;background:#FF8A1F;color:#120806;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;transition:transform .15s}
+.btn:active{transform:scale(.96)}
+.ghost{background:transparent;color:#FFF1E2;border:1px solid #6B3A22}
+.small{min-height:40px;padding:0 14px;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat p{margin:0}.stat .n{font-family:Cinzel,Georgia,serif;font-weight:900;font-size:34px;color:#FF8A1F;line-height:1.1}
+.muted{color:#BFA08A;font-size:13px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.res{display:flex;flex-direction:column;gap:8px}
+.res .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#2A140C;border:1px solid #5A2A14;color:#FFB547;font-size:12px;font-weight:800;letter-spacing:1px}
+.att{margin:4px 0 0;padding:12px 14px;border-left:3px solid #FF8A1F;background:#120806;border-radius:0 12px 12px 0;white-space:pre-wrap;color:#F2DCCB}
+.msg{padding:12px 14px;border-radius:12px;font-size:15px}
+.ok{background:#0F2A1A;border:1px solid #1F6B3F;color:#C8F2D8}.ko{background:#3A1208;border:1px solid #B5470B;color:#FFD3BA}
+.switch{display:flex;align-items:center;gap:10px;font-weight:600}
+.switch input{width:22px;height:22px;accent-color:#FF8A1F}
+.bar{height:10px;border-radius:999px;background:#3A1D12;overflow:hidden}.bar i{display:block;height:100%;background:#FF8A1F;border-radius:999px;transition:width .6s}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+<div>
+<p class="muted" style="margin:0;color:#FF8A1F">Espace administrateur</p>
+<h1 class="h" style="font-size:26px">Conférence AGIS 2027</h1>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<a class="btn ghost small" href="index.html">Voir le site</a>
+<button id="logout" class="btn ghost small" type="button" hidden>Se déconnecter</button>
+</div>
+</header>
+
+<!-- CONNEXION -->
+<form id="login" class="card" style="max-width:420px;margin:40px auto;display:flex;flex-direction:column;gap:14px">
+<h2 class="h" style="font-size:22px">Connexion</h2>
+<div><label class="lbl" for="code">Code administrateur</label><input id="code" class="fld" type="password" autocomplete="current-password" required></div>
+<p id="loginErr" class="msg ko" role="alert" hidden></p>
+<button class="btn" type="submit">Entrer</button>
+</form>
+
+<main id="app" hidden style="display:flex;flex-direction:column;gap:18px">
+
+<section class="stats">
+<div class="card stat"><p class="muted">Inscrits</p><p class="n" id="sInscrits">0</p></div>
+<div class="card stat"><p class="muted">Places réservées</p><p class="n" id="sReserves">0</p></div>
+<div class="card stat"><p class="muted">Places restantes</p><p class="n" id="sRestantes">0</p></div>
+<div class="card stat"><p class="muted">Capacité</p><p class="n" id="sCap">0</p></div>
+</section>
+<div class="bar"><i id="sBar" style="width:0%"></i></div>
+
+<form id="settings" class="card" style="display:flex;flex-direction:column;gap:16px">
+<h2 class="h" style="font-size:20px">Réglages des réservations</h2>
+<div class="grid2">
+<div><label class="lbl" for="cap">Nombre limite de participants (places)</label><input id="cap" class="fld" type="number" min="0" inputmode="numeric" required></div>
+<div><label class="lbl" for="max">Places maximum par personne</label><input id="max" class="fld" type="number" min="1" max="20" inputmode="numeric" required></div>
+</div>
+<div><label class="lbl" for="lien">Lien de la chaîne WhatsApp AGIS 2027</label><input id="lien" class="fld" type="url" placeholder="https://whatsapp.com/channel/…"></div>
+<label class="switch"><input id="ouvert" type="checkbox"> Réservations ouvertes</label>
+<p id="setMsg" class="msg" role="status" hidden></p>
+<div><button class="btn" type="submit">Enregistrer les réglages</button></div>
+</form>
+
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 class="h" style="font-size:20px">Personnes inscrites</h2>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="refresh" class="btn ghost small" type="button">Actualiser</button>
+<button id="csv" class="btn ghost small" type="button">Télécharger la liste (Excel)</button>
+</div>
+</div>
+<input id="q" class="fld" type="search" placeholder="Rechercher un nom, un numéro, un billet…" aria-label="Rechercher">
+<label class="switch" style="font-size:15px"><input id="onlyAtt" type="checkbox"> Afficher seulement ceux qui ont écrit leurs attentes</label>
+<p id="empty" style="margin:0;color:#BFA08A" hidden>Aucune inscription pour l'instant.</p>
+<div id="list" style="display:flex;flex-direction:column;gap:12px"></div>
+</section>
+
+<details class="card">
+<summary style="cursor:pointer;font-weight:700">Changer le code administrateur</summary>
+<form id="chg" style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+<div><label class="lbl" for="nc">Nouveau code (6 caractères minimum)</label><input id="nc" class="fld" type="password" minlength="6" autocomplete="new-password" required></div>
+<p id="chgMsg" class="msg" role="status" hidden></p>
+<div><button class="btn" type="submit">Changer le code</button></div>
+</form>
+</details>
+</main>
+</div>
+<script>
+const SB_URL='https://eebqtggnmuzfrwgunpsa.supabase.co';
+const SB_KEY='sb_publishable_lOSLDkJ_SGGKmW5dnLQTig_i8Wa-Vp0';
+async function rpc(fn,args){
+  const r=await fetch(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(args||{})});
+  const t=await r.text(); let j=null; try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){throw new Error((j&&(j.message||j.hint))||'Erreur réseau, réessaie.')}
+  return j;
+}
+
+(function(){
+const $=id=>document.getElementById(id);
+let code=sessionStorage.getItem('agis_code')||'', data=null;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'ko');el.hidden=!t;}
+function wa(t){let d=String(t).replace(/\D/g,'');if(d.startsWith('0'))d='243'+d.slice(1);else if(d.length===9)d='243'+d;return d;}
+async function load(){
+  data=await rpc('agis_admin_data',{p_code:code});
+  const s=data.settings, cap=s.capacite, res=Number(data.reserves);
+  $('sInscrits').textContent=data.inscrits; $('sReserves').textContent=res; $('sRestantes').textContent=Math.max(cap-res,0); $('sCap').textContent=cap;
+  $('sBar').style.width=(cap?Math.min(100,Math.round(res/cap*100)):100)+'%';
+  if(document.activeElement.form!==$('settings')){ $('cap').value=cap; $('max').value=s.max_par_personne; $('lien').value=s.lien_chaine||''; $('ouvert').checked=s.ouvert; }
+  render();
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase(), only=$('onlyAtt').checked;
+  const items=(data.liste||[]).filter(r=>(!only||r.attentes)&&(!q||[r.nom,r.telephone,r.email,r.ticket,r.attentes].join(' ').toLowerCase().includes(q)));
+  $('empty').hidden=(data.liste||[]).length>0; const L=$('list'); L.innerHTML='';
+  items.forEach(r=>{
+    const d=new Date(r.created_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+    const el=document.createElement('article'); el.className='card res'; el.style.background='#170A06';
+    el.innerHTML=`<div class="top"><div><p class="h" style="font-size:18px">${esc(r.nom)}</p><p style="margin:2px 0 0;color:#BFA08A;font-size:14px">${esc(d)} · ${r.places} place${r.places>1?'s':''}</p></div><span class="pill">${esc(r.ticket)}</span></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost small" href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a><a class="btn small" style="background:#25D366;color:#06210F" href="https://wa.me/${wa(r.telephone)}" target="_blank" rel="noopener">WhatsApp</a>${r.email?`<a class="btn ghost small" href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:''}</div>
+${r.attentes?`<p class="muted" style="margin:4px 0 0">Attentes de Dieu</p><p class="att">${esc(r.attentes)}</p>`:'<p style="margin:0;color:#8C7564;font-size:14px">Pas d\'attentes écrites.</p>'}
+<div><button class="btn ghost small del" type="button" style="color:#FFB4A0;border-color:#7A2A14">Supprimer</button></div>`;
+    el.querySelector('.del').onclick=async()=>{ if(!confirm('Supprimer la réservation de '+r.nom+' ('+r.ticket+') ?'))return; try{await rpc('agis_admin_delete',{p_code:code,p_id:r.id});await load();}catch(e){alert(e.message)} };
+    L.appendChild(el);
+  });
+}
+function enter(){ $('login').hidden=true; $('app').hidden=false; $('logout').hidden=false; }
+$('login').onsubmit=async e=>{e.preventDefault(); code=$('code').value; try{await load();sessionStorage.setItem('agis_code',code);enter();msg($('loginErr'),'');}catch(x){msg($('loginErr'),x.message)}};
+$('logout').onclick=()=>{sessionStorage.removeItem('agis_code');location.reload();};
+$('settings').onsubmit=async e=>{e.preventDefault();
+  const lien=$('lien').value.trim();
+  if(lien && !/^https:\/\/(whatsapp\.com|www\.whatsapp\.com|chat\.whatsapp\.com|wa\.me)\//.test(lien)) return msg($('setMsg'),'Le lien doit être un lien WhatsApp (https://whatsapp.com/channel/…).');
+  try{await rpc('agis_admin_save',{p_code:code,p_capacite:parseInt($('cap').value,10)||0,p_max:parseInt($('max').value,10)||1,p_lien:lien,p_ouvert:$('ouvert').checked});$('lien').blur();await load();msg($('setMsg'),'Réglages enregistrés. Ils s\'appliquent tout de suite sur la page de réservation.',true);}catch(x){msg($('setMsg'),x.message)}};
+$('chg').onsubmit=async e=>{e.preventDefault();const n=$('nc').value;try{await rpc('agis_admin_code',{p_code:code,p_nouveau:n});code=n;sessionStorage.setItem('agis_code',n);$('nc').value='';msg($('chgMsg'),'Code changé. Utilise le nouveau code la prochaine fois.',true);}catch(x){msg($('chgMsg'),x.message)}};
+$('q').oninput=render; $('onlyAtt').onchange=render;
+$('refresh').onclick=()=>load().catch(x=>alert(x.message));
+$('csv').onclick=()=>{const rows=[['Billet','Nom','Téléphone','Email','Places','Attentes','Date']].concat((data.liste||[]).map(r=>[r.ticket,r.nom,r.telephone,r.email||'',r.places,r.attentes||'',new Date(r.created_at).toLocaleString('fr-FR')]));
+  const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='inscrits-agis-2027.csv';a.click();};
+if(code){ load().then(enter).catch(()=>{sessionStorage.removeItem('agis_code');code='';}); }
+setInterval(()=>{ if(code && !$('app').hidden) load().catch(()=>{}); },30000);
+})();
+</script>
+</body>
+</html>

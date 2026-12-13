@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Admin — Conférence AGIS 2027</title>
 <meta name="theme-color" content="#120806">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" href="icons/agis-192.png">
+<link rel="apple-touch-icon" href="icons/agis-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
 <style>
@@ -55,9 +58,15 @@ a{color:#FF8A1F}
 <form id="login" class="card" style="max-width:420px;margin:40px auto;display:flex;flex-direction:column;gap:14px">
 <h2 class="h" style="font-size:22px">Connexion</h2>
 <div><label class="lbl" for="code">Code administrateur</label><input id="code" class="fld" type="password" autocomplete="current-password" required></div>
+<label class="switch" style="font-size:15px"><input id="remember" type="checkbox" checked> Rester connecté sur ce téléphone</label>
 <p id="loginErr" class="msg ko" role="alert" hidden></p>
 <button class="btn" type="submit">Entrer</button>
 </form>
+<div id="getApp" class="card" style="max-width:420px;margin:-20px auto 40px;display:flex;flex-direction:column;gap:12px;align-items:flex-start">
+<div style="display:flex;gap:14px;align-items:center"><img src="icons/agis-192.png" alt="" width="56" height="56" style="border-radius:14px"><div><p class="h" style="font-size:18px">Application AGIS</p><p style="margin:0;color:#BFA08A;font-size:14px">Pour Android · notifications des réservations</p></div></div>
+<button id="installBtn" class="btn" type="button" hidden>Installer l'application AGIS</button>
+<p id="installHelp" style="margin:0;color:#D2B5A0;font-size:14px">Dans Chrome : touche ⋮ (en haut à droite) puis « Installer l'application » ou « Ajouter à l'écran d'accueil ». L'icône AGIS apparaît sur ton téléphone.</p>
+</div>
 
 <main id="app" hidden style="display:flex;flex-direction:column;gap:18px">
 
@@ -86,6 +95,20 @@ a{color:#FF8A1F}
 <input id="manT" class="fld" style="flex:1 1 180px" placeholder="AGIS-1234" autocapitalize="characters">
 <button class="btn ghost" type="submit">Vérifier</button>
 </form>
+</section>
+
+<section class="card" style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 class="h" style="font-size:20px">Notifications des réservations</h2>
+<span id="nState" class="pill">…</span>
+</div>
+<p style="margin:0;color:#D2B5A0;font-size:15px">Reçois une notification sur ce téléphone à chaque nouvelle personne qui réserve, même quand l'application est fermée.</p>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<button id="nOn" class="btn" type="button">Activer les notifications</button>
+<button id="nTest" class="btn ghost small" type="button" hidden>Envoyer une notification test</button>
+<button id="nOff" class="btn ghost small" type="button" hidden>Désactiver sur ce téléphone</button>
+</div>
+<p id="nMsg" class="msg" role="status" hidden></p>
 </section>
 
 <form id="settings" class="card" style="display:flex;flex-direction:column;gap:16px">
@@ -137,7 +160,8 @@ async function rpc(fn,args){
 
 (function(){
 const $=id=>document.getElementById(id);
-let code=sessionStorage.getItem('agis_code')||'', data=null;
+const store=()=>(localStorage.getItem('agis_code')?localStorage:sessionStorage);
+let code=localStorage.getItem('agis_code')||sessionStorage.getItem('agis_code')||'', data=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function msg(el,t,ok){el.textContent=t;el.className='msg '+(ok?'ok':'ko');el.hidden=!t;}
 function wa(t){let d=String(t).replace(/\D/g,'');if(d.startsWith('0'))d='243'+d.slice(1);else if(d.length===9)d='243'+d;return d;}
@@ -165,14 +189,14 @@ ${r.attentes?`<p class="muted" style="margin:4px 0 0">Attentes de Dieu</p><p cla
     L.appendChild(el);
   });
 }
-function enter(){ $('login').hidden=true; $('app').hidden=false; $('logout').hidden=false; }
-$('login').onsubmit=async e=>{e.preventDefault(); code=$('code').value; try{await load();sessionStorage.setItem('agis_code',code);enter();msg($('loginErr'),'');}catch(x){msg($('loginErr'),x.message)}};
-$('logout').onclick=()=>{sessionStorage.removeItem('agis_code');location.reload();};
+function enter(){ $('getApp').hidden=true; $('login').hidden=true; $('app').hidden=false; $('logout').hidden=false; }
+$('login').onsubmit=async e=>{e.preventDefault(); code=$('code').value; try{await load();($('remember').checked?localStorage:sessionStorage).setItem('agis_code',code);enter();msg($('loginErr'),'');}catch(x){msg($('loginErr'),x.message)}};
+$('logout').onclick=()=>{sessionStorage.removeItem('agis_code');localStorage.removeItem('agis_code');location.reload();};
 $('settings').onsubmit=async e=>{e.preventDefault();
   const lien=$('lien').value.trim();
   if(lien && !/^https:\/\/(whatsapp\.com|www\.whatsapp\.com|chat\.whatsapp\.com|wa\.me)\//.test(lien)) return msg($('setMsg'),'Le lien doit être un lien WhatsApp (https://whatsapp.com/channel/…).');
   try{await rpc('agis_admin_save',{p_code:code,p_capacite:parseInt($('cap').value,10)||0,p_max:parseInt($('max').value,10)||1,p_lien:lien,p_ouvert:$('ouvert').checked});$('lien').blur();await load();msg($('setMsg'),'Réglages enregistrés. Ils s\'appliquent tout de suite sur la page de réservation.',true);}catch(x){msg($('setMsg'),x.message)}};
-$('chg').onsubmit=async e=>{e.preventDefault();const n=$('nc').value;try{await rpc('agis_admin_code',{p_code:code,p_nouveau:n});code=n;sessionStorage.setItem('agis_code',n);$('nc').value='';msg($('chgMsg'),'Code changé. Utilise le nouveau code la prochaine fois.',true);}catch(x){msg($('chgMsg'),x.message)}};
+$('chg').onsubmit=async e=>{e.preventDefault();const n=$('nc').value;try{await rpc('agis_admin_code',{p_code:code,p_nouveau:n});code=n;store().setItem('agis_code',n);$('nc').value='';msg($('chgMsg'),'Code changé. Utilise le nouveau code la prochaine fois.',true);}catch(x){msg($('chgMsg'),x.message)}};
 $('q').oninput=render; $('onlyAtt').onchange=render; $('onlyAbs').onchange=render;
 $('refresh').onclick=()=>load().catch(x=>alert(x.message));
 $('csv').onclick=()=>{const rows=[['Billet','Nom','Téléphone','Email','Places','Attentes','Date']].concat((data.liste||[]).map(r=>[r.ticket,r.nom,r.telephone,r.email||'',r.places,r.attentes||'',new Date(r.created_at).toLocaleString('fr-FR')]));
@@ -218,7 +242,40 @@ async function startScan(){
 function stopScan(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('camBox').hidden=true; $('scanBtn').hidden=false; }
 $('scanBtn').onclick=startScan; $('stopBtn').onclick=stopScan;
 $('manual').onsubmit=e=>{ e.preventDefault(); const t=$('manT').value.trim().toUpperCase(); if(!t) return; check({t:/^AGIS-/.test(t)?t:'AGIS-'+t.replace(/\D/g,''),k:''}); };
-if(code){ load().then(enter).catch(()=>{sessionStorage.removeItem('agis_code');code='';}); }
+
+/* ---- application & notifications ---- */
+const VAPID='BAaE1wpPFhFj3noOENAjbmQporAZL5KhuyO0tuMdLTPv7ip1vnTgfkPndIDfKcQnWjqi-yuI1hOehEyAm2byEqk';
+const standalone=matchMedia('(display-mode: standalone)').matches||document.referrer.startsWith('android-app://');
+if(standalone) $('getApp').hidden=true;
+let swReg=null, deferred=null;
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js',{scope:'/agis/'}).then(r=>{swReg=r;nState();}).catch(()=>nState()); } else nState();
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false;$('installHelp').hidden=true;});
+$('installBtn').onclick=async()=>{ if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred=null; $('installBtn').hidden=true; };
+function b64(u){ const p='='.repeat((4-u.length%4)%4), s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(s,c=>c.charCodeAt(0)); }
+async function curSub(){ try{ const r=swReg||await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); }catch(e){ return null; } }
+async function nState(){
+  const ok='serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  if(!ok){ $('nState').textContent='Non disponible'; $('nOn').hidden=true; msg($('nMsg'),"Ce navigateur ne gère pas les notifications. Utilise l'application AGIS ou Chrome sur Android."); return; }
+  const sub=await curSub(), on=!!sub && Notification.permission==='granted';
+  $('nState').textContent=on?'✓ Activées':(Notification.permission==='denied'?'Bloquées':'Désactivées');
+  $('nState').style.color=on?'#8CF0B4':'#FFB547';
+  $('nOn').hidden=on; $('nTest').hidden=!on; $('nOff').hidden=!on;
+  if(Notification.permission==='denied') msg($('nMsg'),"Les notifications sont bloquées. Ouvre les paramètres du site (cadenas ou ⋮ > Paramètres du site > Notifications) et autorise-les.");
+}
+$('nOn').onclick=async()=>{
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=='granted'){ nState(); return; }
+    const r=swReg||await navigator.serviceWorker.ready;
+    let sub=await r.pushManager.getSubscription(); if(!sub) sub=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+    await rpc('agis_admin_push',{p_code:code,p_sub:sub.toJSON(),p_actif:true});
+    await rpc('agis_admin_push_test',{p_code:code,p_endpoint:sub.endpoint});
+    msg($('nMsg'),'Notifications activées. Une notification test arrive dans quelques secondes.',true);
+  }catch(e){ msg($('nMsg'),'Activation impossible : '+e.message); }
+  nState();
+};
+$('nTest').onclick=async()=>{ const sub=await curSub(); if(!sub) return nState(); try{ await rpc('agis_admin_push',{p_code:code,p_sub:sub.toJSON(),p_actif:true}); await rpc('agis_admin_push_test',{p_code:code,p_endpoint:sub.endpoint}); msg($('nMsg'),'Notification test envoyée.',true);}catch(e){msg($('nMsg'),e.message)} };
+$('nOff').onclick=async()=>{ const sub=await curSub(); if(sub){ try{ await rpc('agis_admin_push',{p_code:code,p_sub:sub.toJSON(),p_actif:false}); }catch(e){} await sub.unsubscribe(); } msg($('nMsg'),'Notifications désactivées sur ce téléphone.',true); nState(); };
+if(code){ load().then(enter).catch(()=>{sessionStorage.removeItem('agis_code');localStorage.removeItem('agis_code');code='';}); }
 setInterval(()=>{ if(code && !$('app').hidden) load().catch(()=>{}); },30000);
 })();
 </script>

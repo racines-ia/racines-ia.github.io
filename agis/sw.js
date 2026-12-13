@@ -1,5 +1,5 @@
 /* AGIS 2027 — application admin : hors ligne de base + notifications */
-const CACHE = 'agis-v2';
+const CACHE = 'agis-v3';
 const SHELL = ['/agis/admin.html', '/agis/admin.webmanifest', '/agis/icons/agis-192.png', '/agis/icons/agis-badge-96.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('agis-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

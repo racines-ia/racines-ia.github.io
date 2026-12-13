@@ -50,6 +50,7 @@ a{color:#FF8A1F}
 </div>
 <div style="display:flex;gap:8px;flex-wrap:wrap">
 <a class="btn ghost small" href="index.html">Voir le site</a>
+<button id="installTop" class="btn small" type="button" hidden>Installer l'app AGIS</button>
 <button id="logout" class="btn ghost small" type="button" hidden>Se déconnecter</button>
 </div>
 </header>
@@ -249,8 +250,9 @@ const standalone=matchMedia('(display-mode: standalone)').matches||document.refe
 if(standalone) $('getApp').hidden=true;
 let swReg=null, deferred=null;
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js',{scope:'/agis/'}).then(r=>{swReg=r;nState();}).catch(()=>nState()); } else nState();
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false;$('installHelp').hidden=true;});
-$('installBtn').onclick=async()=>{ if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred=null; $('installBtn').hidden=true; };
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('installBtn').hidden=false;$('installTop').hidden=false;$('installHelp').hidden=true;});
+addEventListener('appinstalled',()=>{$('installTop').hidden=true;$('installBtn').hidden=true;});
+$('installBtn').onclick=$('installTop').onclick=async()=>{ if(!deferred) return; deferred.prompt(); await deferred.userChoice; deferred=null; $('installBtn').hidden=true; $('installTop').hidden=true; };
 function b64(u){ const p='='.repeat((4-u.length%4)%4), s=atob((u+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from(s,c=>c.charCodeAt(0)); }
 async function curSub(){ try{ const r=swReg||await navigator.serviceWorker.ready; return await r.pushManager.getSubscription(); }catch(e){ return null; } }
 async function nState(){

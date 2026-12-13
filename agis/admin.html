@@ -66,8 +66,27 @@ a{color:#FF8A1F}
 <div class="card stat"><p class="muted">Places réservées</p><p class="n" id="sReserves">0</p></div>
 <div class="card stat"><p class="muted">Places restantes</p><p class="n" id="sRestantes">0</p></div>
 <div class="card stat"><p class="muted">Capacité</p><p class="n" id="sCap">0</p></div>
+<div class="card stat"><p class="muted">Présents (scannés)</p><p class="n" id="sPresents">0</p><p id="sPresPl" style="margin:0;color:#BFA08A;font-size:13px"></p></div>
 </section>
 <div class="bar"><i id="sBar" style="width:0%"></i></div>
+
+<section class="card" style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+<h2 class="h" style="font-size:20px">Contrôle à l'entrée</h2>
+<button id="scanBtn" class="btn" type="button"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"></path></svg>Scanner un billet</button>
+</div>
+<div id="camBox" hidden style="position:relative;max-width:420px;width:100%;margin:0 auto;border-radius:18px;overflow:hidden;background:#000;aspect-ratio:1/1">
+<video id="cam" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block"></video>
+<div aria-hidden="true" style="position:absolute;inset:14%;border:3px solid #FF8A1F;border-radius:18px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div>
+<button id="stopBtn" class="btn ghost small" type="button" style="position:absolute;right:10px;top:10px;background:rgba(18,8,6,.8)">Fermer</button>
+</div>
+<div id="scanRes" hidden role="status" aria-live="polite" style="border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:4px"></div>
+<form id="manual" style="display:flex;gap:8px;flex-wrap:wrap">
+<label class="lbl" for="manT" style="width:100%;margin:0">Ou taper le numéro du billet</label>
+<input id="manT" class="fld" style="flex:1 1 180px" placeholder="AGIS-1234" autocapitalize="characters">
+<button class="btn ghost" type="submit">Vérifier</button>
+</form>
+</section>
 
 <form id="settings" class="card" style="display:flex;flex-direction:column;gap:16px">
 <h2 class="h" style="font-size:20px">Réglages des réservations</h2>
@@ -91,6 +110,7 @@ a{color:#FF8A1F}
 </div>
 <input id="q" class="fld" type="search" placeholder="Rechercher un nom, un numéro, un billet…" aria-label="Rechercher">
 <label class="switch" style="font-size:15px"><input id="onlyAtt" type="checkbox"> Afficher seulement ceux qui ont écrit leurs attentes</label>
+<label class="switch" style="font-size:15px"><input id="onlyAbs" type="checkbox"> Afficher seulement ceux qui ne sont pas encore arrivés</label>
 <p id="empty" style="margin:0;color:#BFA08A" hidden>Aucune inscription pour l'instant.</p>
 <div id="list" style="display:flex;flex-direction:column;gap:12px"></div>
 </section>
@@ -124,22 +144,23 @@ function wa(t){let d=String(t).replace(/\D/g,'');if(d.startsWith('0'))d='243'+d.
 async function load(){
   data=await rpc('agis_admin_data',{p_code:code});
   const s=data.settings, cap=s.capacite, res=Number(data.reserves);
-  $('sInscrits').textContent=data.inscrits; $('sReserves').textContent=res; $('sRestantes').textContent=Math.max(cap-res,0); $('sCap').textContent=cap;
+  $('sInscrits').textContent=data.inscrits; $('sReserves').textContent=res; $('sRestantes').textContent=Math.max(cap-res,0); $('sCap').textContent=cap; $('sPresents').textContent=data.presents+' / '+data.inscrits; $('sPresPl').textContent=data.places_presentes+' place(s) arrivée(s)';
   $('sBar').style.width=(cap?Math.min(100,Math.round(res/cap*100)):100)+'%';
   if(document.activeElement.form!==$('settings')){ $('cap').value=cap; $('max').value=s.max_par_personne; $('lien').value=s.lien_chaine||''; $('ouvert').checked=s.ouvert; }
   render();
 }
 function render(){
-  const q=$('q').value.trim().toLowerCase(), only=$('onlyAtt').checked;
-  const items=(data.liste||[]).filter(r=>(!only||r.attentes)&&(!q||[r.nom,r.telephone,r.email,r.ticket,r.attentes].join(' ').toLowerCase().includes(q)));
+  const q=$('q').value.trim().toLowerCase(), only=$('onlyAtt').checked, abs=$('onlyAbs').checked;
+  const items=(data.liste||[]).filter(r=>(!only||r.attentes)&&(!abs||!r.present_at)&&(!q||[r.nom,r.telephone,r.email,r.ticket,r.attentes].join(' ').toLowerCase().includes(q)));
   $('empty').hidden=(data.liste||[]).length>0; const L=$('list'); L.innerHTML='';
   items.forEach(r=>{
     const d=new Date(r.created_at).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
     const el=document.createElement('article'); el.className='card res'; el.style.background='#170A06';
-    el.innerHTML=`<div class="top"><div><p class="h" style="font-size:18px">${esc(r.nom)}</p><p style="margin:2px 0 0;color:#BFA08A;font-size:14px">${esc(d)} · ${r.places} place${r.places>1?'s':''}</p></div><span class="pill">${esc(r.ticket)}</span></div>
+    el.innerHTML=`<div class="top"><div><p class="h" style="font-size:18px">${esc(r.nom)}</p><p style="margin:2px 0 0;color:#BFA08A;font-size:14px">${esc(d)} · ${r.places} place${r.places>1?'s':''}</p></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span class="pill">${esc(r.ticket)}</span>${r.present_at?`<span class="pill" style="background:#0F2A1A;border-color:#1F6B3F;color:#8CF0B4">✓ Présent ${new Date(r.present_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})}</span>`:'<span class="pill" style="color:#BFA08A">Pas encore arrivé</span>'}</div></div>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn ghost small" href="tel:${esc(r.telephone)}">${esc(r.telephone)}</a><a class="btn small" style="background:#25D366;color:#06210F" href="https://wa.me/${wa(r.telephone)}" target="_blank" rel="noopener">WhatsApp</a>${r.email?`<a class="btn ghost small" href="mailto:${esc(r.email)}">${esc(r.email)}</a>`:''}</div>
 ${r.attentes?`<p class="muted" style="margin:4px 0 0">Attentes de Dieu</p><p class="att">${esc(r.attentes)}</p>`:'<p style="margin:0;color:#8C7564;font-size:14px">Pas d\'attentes écrites.</p>'}
-<div><button class="btn ghost small del" type="button" style="color:#FFB4A0;border-color:#7A2A14">Supprimer</button></div>`;
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost small pres" type="button">${r.present_at?'Annuler la présence':'Marquer présent'}</button><button class="btn ghost small del" type="button" style="color:#FFB4A0;border-color:#7A2A14">Supprimer</button></div>`;
+    el.querySelector('.pres').onclick=async()=>{ try{await rpc('agis_admin_presence',{p_code:code,p_id:r.id,p_present:!r.present_at});await load();}catch(e){alert(e.message)} };
     el.querySelector('.del').onclick=async()=>{ if(!confirm('Supprimer la réservation de '+r.nom+' ('+r.ticket+') ?'))return; try{await rpc('agis_admin_delete',{p_code:code,p_id:r.id});await load();}catch(e){alert(e.message)} };
     L.appendChild(el);
   });
@@ -152,11 +173,51 @@ $('settings').onsubmit=async e=>{e.preventDefault();
   if(lien && !/^https:\/\/(whatsapp\.com|www\.whatsapp\.com|chat\.whatsapp\.com|wa\.me)\//.test(lien)) return msg($('setMsg'),'Le lien doit être un lien WhatsApp (https://whatsapp.com/channel/…).');
   try{await rpc('agis_admin_save',{p_code:code,p_capacite:parseInt($('cap').value,10)||0,p_max:parseInt($('max').value,10)||1,p_lien:lien,p_ouvert:$('ouvert').checked});$('lien').blur();await load();msg($('setMsg'),'Réglages enregistrés. Ils s\'appliquent tout de suite sur la page de réservation.',true);}catch(x){msg($('setMsg'),x.message)}};
 $('chg').onsubmit=async e=>{e.preventDefault();const n=$('nc').value;try{await rpc('agis_admin_code',{p_code:code,p_nouveau:n});code=n;sessionStorage.setItem('agis_code',n);$('nc').value='';msg($('chgMsg'),'Code changé. Utilise le nouveau code la prochaine fois.',true);}catch(x){msg($('chgMsg'),x.message)}};
-$('q').oninput=render; $('onlyAtt').onchange=render;
+$('q').oninput=render; $('onlyAtt').onchange=render; $('onlyAbs').onchange=render;
 $('refresh').onclick=()=>load().catch(x=>alert(x.message));
 $('csv').onclick=()=>{const rows=[['Billet','Nom','Téléphone','Email','Places','Attentes','Date']].concat((data.liste||[]).map(r=>[r.ticket,r.nom,r.telephone,r.email||'',r.places,r.attentes||'',new Date(r.created_at).toLocaleString('fr-FR')]));
   const csv='﻿'+rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(';')).join('\r\n');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='inscrits-agis-2027.csv';a.click();};
+
+/* ---- scanner de billets ---- */
+let stream=null, busy=false, detector=null, jsqrReady=null;
+const cv=document.createElement('canvas'), cx=cv.getContext('2d',{willReadFrequently:true});
+function parse(txt){ txt=String(txt||'').trim(); try{ const u=new URL(txt); const t=u.searchParams.get('t'); if(t) return {t:t,k:u.searchParams.get('k')||''}; }catch(e){} const m=txt.toUpperCase().match(/AGIS-\d{4}/); return m?{t:m[0],k:''}:null; }
+function showRes(st,r){
+  const box=$('scanRes'); box.hidden=false;
+  const c={valide:['#0F2A1A','#1F6B3F','#8CF0B4','✓ Billet valide — bienvenue !'],deja:['#3A2A08','#8A6A1C','#FFD27A','⚠ Déjà scanné'],inconnu:['#3A1208','#B5470B','#FFB4A0','✕ Billet inconnu — non enregistré']}[st];
+  box.style.background=c[0]; box.style.border='2px solid '+c[1];
+  box.innerHTML='<p style="margin:0;font-weight:900;font-size:20px;color:'+c[2]+'">'+c[3]+'</p>'+(r&&r.nom?'<p style="margin:0;font-family:Cinzel,Georgia,serif;font-weight:800;font-size:22px">'+esc(r.nom)+'</p><p style="margin:0;color:#E2C9B6">'+esc(r.ticket)+' · '+r.places+' place'+(r.places>1?'s':'')+(st==='deja'?' · arrivé à '+new Date(r.present_at).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}):'')+'</p>':'');
+  try{ navigator.vibrate && navigator.vibrate(st==='valide'?120:[80,60,80]); }catch(e){}
+}
+async function check(p){
+  if(!p){ showRes('inconnu'); return; }
+  try{ const r=await rpc('agis_admin_scan',{p_code:code,p_ticket:p.t,p_cle:p.k,p_marquer:true}); showRes(r.statut,r); load().catch(()=>{}); }catch(e){ alert(e.message); }
+}
+function loadJsQR(){ return jsqrReady||(jsqrReady=new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js'; sc.onload=ok; sc.onerror=ko; document.head.appendChild(sc); })); }
+async function tick(){
+  if(!stream) return; const v=$('cam');
+  if(!busy && v.readyState>=2){
+    let txt=null;
+    try{
+      if(detector){ const b=await detector.detect(v); if(b.length) txt=b[0].rawValue; }
+      else if(window.jsQR){ const w=v.videoWidth,h=v.videoHeight,s=Math.min(w,h,640)/Math.max(w,h); cv.width=w*s|0; cv.height=h*s|0; cx.drawImage(v,0,0,cv.width,cv.height); const im=cx.getImageData(0,0,cv.width,cv.height); const r=jsQR(im.data,im.width,im.height,{inversionAttempts:'dontInvert'}); if(r) txt=r.data; }
+    }catch(e){}
+    if(txt){ busy=true; await check(parse(txt)); setTimeout(()=>{busy=false;},2500); }
+  }
+  requestAnimationFrame(tick);
+}
+async function startScan(){
+  try{
+    if('BarcodeDetector' in window){ try{ const f=await BarcodeDetector.getSupportedFormats(); if(f.includes('qr_code')) detector=new BarcodeDetector({formats:['qr_code']}); }catch(e){} }
+    if(!detector) await loadJsQR();
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});
+    const v=$('cam'); v.srcObject=stream; await v.play(); $('camBox').hidden=false; $('scanBtn').hidden=true; requestAnimationFrame(tick);
+  }catch(e){ alert("Impossible d'ouvrir la caméra. Autorise l'accès à la caméra pour ce site, puis réessaie."); stopScan(); }
+}
+function stopScan(){ if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; } $('camBox').hidden=true; $('scanBtn').hidden=false; }
+$('scanBtn').onclick=startScan; $('stopBtn').onclick=stopScan;
+$('manual').onsubmit=e=>{ e.preventDefault(); const t=$('manT').value.trim().toUpperCase(); if(!t) return; check({t:/^AGIS-/.test(t)?t:'AGIS-'+t.replace(/\D/g,''),k:''}); };
 if(code){ load().then(enter).catch(()=>{sessionStorage.removeItem('agis_code');code='';}); }
 setInterval(()=>{ if(code && !$('app').hidden) load().catch(()=>{}); },30000);
 })();

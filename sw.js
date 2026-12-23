@@ -1,7 +1,7 @@
 /* racines.ia — démarrage hors ligne (les données restent sur Supabase) */
-const CACHE = 'racine-v142';
+const CACHE = 'racine-v143';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/racine-192.png', '/racine-512.png', '/ecole/', '/ecole/index.html', '/ecole/shim.js', '/ecole/config.js', '/ecole/icon-192-v3.png'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const r = e.request; if (r.method !== 'GET') return;
@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   const same = u.origin === location.origin && !u.pathname.endsWith('.apk');
   const lib = /cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com/.test(u.hostname);
   if (!same && !lib) return;
-  e.respondWith(fetch(r).then(res => {
+  e.respondWith(fetch(same && !/\.(png|jpe?g|webp|svg|woff2?)$/i.test(u.pathname) ? new Request(r, { cache: 'no-cache' }) : r).then(res => {
     if (res.ok || res.type === 'opaque') { const cp = res.clone(); caches.open(CACHE).then(c => c.put(r, cp)); }
     return res;
   }).catch(() => caches.match(r).then(m => m || (r.mode === 'navigate' ? caches.match(u.pathname.startsWith('/ecole/') ? '/ecole/index.html' : '/index.html') : undefined))));

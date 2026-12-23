@@ -219,6 +219,7 @@
   setInterval(() => { if (!document.hidden) verify(); }, 15 * 60000);
   window.racineSync = async () => { try { since = null; await loadAll(); await flush(); } catch (e) { return false; } return true; };   // bouton « Actualiser » : recharge tout depuis le serveur
   window.racineVerify = () => verify(true);
+  window.racineQuotas = async () => { try { const { data, error } = await sb.rpc('racine_quotas'); return error ? null : data; } catch (e) { return null; } };   // réservé à l'administrateur racines.ia
 
   let loading = null;
   function loadAll() {

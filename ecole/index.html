@@ -2050,8 +2050,34 @@ function vAccueil(){
     ${isDir()&&canView('activite')?(()=>{const td=today(),ci=classIds();const a=ci.filter(c=>appelClos(c,td)).length,cc=ci.filter(c=>cotesClos(c,td)).length,nb=unseen();return `<button class="li actsum" data-act="go" data-v="activite"><span class="ib g">${ic('bell',22)}</span><span class="grow"><span class="ttl" style="display:block">Activité du jour</span><span class="muted small num">Appel clôturé : ${a}/${ci.length} classes · Cotes : ${cc}/${ci.length}</span></span>${nb?`<span class="pill acc num">${nb} nouveau${nb>1?'x':''}</span>`:''}<span class="chev">${ic('chev',18)}</span></button>`})():''}
     ${isDir()&&canView('docs')?(()=>{const td=today();const T=fichesList().filter(f=>f.date===td).length,n=fAttente();return `<button class="li actsum" data-act="go" data-v="docsall"><span class="ib g">${ic('doc',22)}</span><span class="grow"><span class="ttl" style="display:block">Documents des enseignants</span><span class="muted small num">Aujourd’hui : ${T} cahier${T>1?'s':''} rempli${T>1?'s':''}${n?` · ${n} à signer`:''}</span></span>${n?`<span class="pill warn num">${n}</span>`:''}<span class="chev">${ic('chev',18)}</span></button>`})():''}
     ${canPalmSit()&&canView('palmsit')?(()=>{const ids=classIds();const k=S.psKey||'t1';let cl=0,re=0;for(const c of ids){const r=palmData(c,k).ranked;cl+=r.length;re+=r.filter(x=>x.pct>=50).length}return `<button class="li actsum" data-act="psit"><span class="ib g">${ic('chart',22)}</span><span class="grow"><span class="ttl" style="display:block">Situation des palmarès</span><span class="muted small num">${h(keyName(k))} : ${cl} élèves classés · ${cl?Math.round(re/cl*100):0} % de réussite</span></span><span class="chev">${ic('chev',18)}</span></button>`})():''}
+    ${quotaItem()}
    </section>`);
 }
+
+/* ---------- Santé du serveur (réservé à l'administrateur racines.ia) ---------- */
+let QUOTA=undefined;
+function quotaLoad(){if(QUOTA!==undefined||S.demo||!isDir()||!window.racineQuotas)return;QUOTA=null;window.racineQuotas().then(q=>{if(q){QUOTA=q;if(S.view==='accueil')render()}})}
+function quotaCalc(q){const pc=(a,b)=>Math.min(100,Math.round(a/b*1000)/10);
+  const jours=q.derniere_activite?Math.floor((Date.now()-Date.parse(q.derniere_activite))/864e5):99;
+  const it=[{k:'Base de données',v:pc(q.db_bytes,q.db_limit),d:`${mo(q.db_bytes)} sur ${mo(q.db_limit)}`},
+    {k:'Fichiers (manuels)',v:pc(q.files_bytes,q.files_limit),d:`${q.files_count} fichier${q.files_count>1?'s':''} · ${mo(q.files_bytes)} sur ${mo(q.files_limit)}`},
+    {k:'Comptes',v:pc(q.users,q.users_limit),d:`${q.users} comptes · ${q.users_30j} actifs ce mois-ci`}];
+  const max=Math.max(...it.map(x=>x.v));const pause=jours>=5;
+  const niv=max>=85||jours>=6?'bad':max>=60||pause?'warn':'ok';return {it,max,jours,pause,niv}}
+const mo=b=>b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' Go':b>=1048576?Math.round(b/1048576)+' Mo':Math.round(b/1024)+' Ko';
+const QCOL={ok:'var(--ok,#2e7d32)',warn:'var(--warn,#e6a100)',bad:'var(--bad,#c62828)'};
+const QLBL={ok:'Tout va bien',warn:'À surveiller',bad:'Attention'};
+function quotaItem(){if(!isDir())return '';quotaLoad();if(!QUOTA)return '';const c=quotaCalc(QUOTA);
+  const sub=c.pause?`Aucune activité depuis ${c.jours} jours · risque de mise en pause`:`${QLBL[c.niv]} · utilisation maximale ${String(c.max).replace('.',',')} %`;
+  return `<button class="li actsum" data-act="quotas"><span class="ib g" style="color:${QCOL[c.niv]}">${ic('shield',22)}</span><span class="grow"><span class="ttl" style="display:block">Santé du serveur</span><span class="muted small num">${h(sub)}</span></span><span class="chev">${ic('chev',20)}</span></button>`}
+function quotaSheet(){if(!QUOTA)return;const q=QUOTA,c=quotaCalc(q);
+  const bar=x=>{const n=x.v>=85?'bad':x.v>=60?'warn':'ok';return `<div style="margin:0 0 14px"><div style="display:flex;justify-content:space-between;gap:8px"><b>${h(x.k)}</b><b class="num" style="color:${QCOL[n]}">${String(x.v).replace('.',',')} %</b></div><div style="height:10px;border-radius:6px;background:rgba(127,127,127,.18);overflow:hidden;margin:6px 0 4px"><i style="display:block;height:100%;width:${Math.max(1.5,x.v)}%;background:${QCOL[n]}"></i></div><span class="muted small">${h(x.d)}</span></div>`};
+  const act=c.pause?`<div class="card pad" style="border-left:4px solid ${QCOL.bad};margin-bottom:14px"><b>Le serveur peut se mettre en pause</b><p class="muted small" style="margin:4px 0 0">Aucune activité depuis ${c.jours} jours. Un projet gratuit est mis en pause après environ 7 jours sans utilisation. Ouvrez l’application et enregistrez une petite modification pour le garder actif. Si c’est déjà arrivé : tableau Supabase → projet → <b>Restore</b>. Aucune donnée n’est perdue.</p></div>`:`<p class="muted small" style="margin:0 0 14px">Dernière activité : ${c.jours===0?'aujourd’hui':c.jours===1?'hier':'il y a '+c.jours+' jours'}.</p>`;
+  openSheet('Santé du serveur',`<div style="padding:4px 2px 8px">${act}${c.it.map(bar).join('')}
+   <div class="card pad" style="margin:4px 0 14px"><b>Activité des 30 derniers jours</b><p class="muted small num" style="margin:4px 0 0">${QUOTA.fiches_30j} fiches modifiées sur ${QUOTA.fiches} · ${QUOTA.ia_30j} questions à l’assistant IA · ${QUOTA.ecoles} école${QUOTA.ecoles>1?'s':''}</p></div>
+   <div class="card pad" style="margin:0 0 14px"><b>Transfert de données (5 Go par mois)</b><p class="muted small" style="margin:4px 0 6px">C’est la limite qui avait bloqué Koris. Elle ne peut se lire que dans le tableau Supabase : <b>Organization → Usage</b>.</p><a class="btn sm" href="https://supabase.com/dashboard/org/_/usage" target="_blank" rel="noopener">Ouvrir l’utilisation Supabase</a></div>
+   <p class="muted small" style="margin:0 0 12px"><b>Pour rester dans le gratuit :</b> l’école seule dans l’organisation Racines.co, pas de vidéos, éviter « Actualiser » sans raison, ouvrir l’application au moins une fois par semaine pendant les congés.</p>
+   <button class="btn grad" data-act="close-sheet">Fermer</button></div>`)}
 
 /* ---------- Classes ---------- */
 const degLabel=c=>c?.section?c.section:c?.degre?DEGRES[c.degre].label:'Modèle libre';
@@ -5163,6 +5189,7 @@ const A={
     if(e==='oui'){const ok=await pushSubscribe(false);try{const r=await navigator.serviceWorker.ready;await r.showNotification('Essai racines.ia',{body:'Si vous voyez ceci, les notifications fonctionnent sur ce téléphone.',icon:'/racine-192.png',badge:'/racine-badge-96.png',tag:'essai-local'})}catch(x){S.pushErr='affichage : '+(x&&x.message||x)}notifShow('Notifications activées',ok?'Ce téléphone recevra les paiements, les documents et les communiqués, même application fermée.':'Erreur : '+(S.pushErr||'inconnue')+'. Envoyez-moi une capture.',{kicker:'racines.ia'});return}
     try{if(!$('#sheet').hidden)closeSheet()}catch(x){}const ok=await pushSubscribe(true);render();if(ok)try{const r=await navigator.serviceWorker.ready;r.showNotification('Essai racines.ia',{body:'Les notifications fonctionnent sur ce téléphone.',icon:'/racine-192.png',badge:'/racine-badge-96.png',tag:'essai-local'})}catch(x){}notifShow(ok?'Notifications activées':'Notifications non activées',ok?'Ce téléphone sonnera pour les paiements, les documents et les communiqués, même application fermée.':(Notification.permission==='granted'?'Erreur : '+(S.pushErr||'inconnue')+'. Envoyez-moi une capture.':'Autorisez les notifications quand le téléphone vous le demande.'),{kicker:'racines.ia'})},
   'close-sheet':()=>closeSheet(),
+  'quotas':()=>quotaSheet(),
   'an-later':()=>anLater(),
   'an-vu':()=>anVu(),
   'cm-dur':b=>{const v=b.dataset.v;const d0=$('#cm-deb')?.value?new Date($('#cm-deb').value):new Date();let f;if(v==='jour'){f=new Date(d0);f.setHours(23,59,0,0)}else f=new Date(d0.getTime()+(+v)*6e4);$('#cm-fin').value=toLocalInput(f);document.querySelectorAll('.cm-dur .chipb').forEach(x=>x.setAttribute('aria-pressed',x===b))},

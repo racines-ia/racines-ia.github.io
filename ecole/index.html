@@ -2056,7 +2056,8 @@ function vAccueil(){
 
 /* ---------- Santé du serveur (réservé à l'administrateur racines.ia) ---------- */
 let QUOTA=undefined;
-function quotaLoad(){if(QUOTA!==undefined||S.demo||!isDir()||!window.racineQuotas)return;QUOTA=null;window.racineQuotas().then(q=>{if(q){QUOTA=q;if(S.view==='accueil')render()}})}
+let QTRY=0;
+function quotaLoad(){if(QUOTA!==undefined||S.demo||!S.ready||!isDir()||!window.racineQuotas||QTRY>=4)return;QUOTA=null;QTRY++;window.racineQuotas().then(q=>{if(q){QUOTA=q;if(S.view==='accueil')render()}else setTimeout(()=>{QUOTA=undefined;if(S.view==='accueil')render()},QTRY*8000)})}
 function quotaCalc(q){const pc=(a,b)=>Math.min(100,Math.round(a/b*1000)/10);
   const jours=q.derniere_activite?Math.floor((Date.now()-Date.parse(q.derniere_activite))/864e5):99;
   const it=[{k:'Base de données',v:pc(q.db_bytes,q.db_limit),d:`${mo(q.db_bytes)} sur ${mo(q.db_limit)}`},

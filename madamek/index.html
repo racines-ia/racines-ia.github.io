@@ -147,9 +147,9 @@ input:not([type=file]),select,textarea{min-height:46px}.srch>div svg{top:13px}.t
 @media(min-width:860px){.gal{margin:0}.tt{padding-inline:4px}.ac2{padding-inline:0}.tr img{height:min(calc(100vh - 260px),620px)}}
 /* ---- fond : la planète orangée, fixe derrière tout ---- */
 html{background:#050304}body{background:none}
-body::before{content:"";position:fixed;z-index:-1;inset:0 0 auto;height:100vh;height:100lvh;background:linear-gradient(#0000 45%,#0503044d),url(fond.jpg) 50% 28%/cover no-repeat #050304;pointer-events:none}
+body::before{content:"";position:fixed;z-index:-1;inset:0 0 auto;height:100vh;height:100lvh;background:linear-gradient(#0000 45%,#0503044d),url(fond-flou.jpg) 50% 28%/cover no-repeat #050304;pointer-events:none}
 [data-c=olive] body::before{filter:hue-rotate(42deg)}[data-c=rubis] body::before{filter:hue-rotate(-32deg)}[data-c=clair]{background:var(--bg)}[data-c=clair] body::before{display:none}
-body.solo:not(.fich)::before,body:has(.own)::before{background:linear-gradient(#050304a6,#050304c7),url(fond.jpg) 50% 28%/cover no-repeat #050304}
+body.solo:not(.fich)::before,body:has(.own)::before{background:linear-gradient(#050304a6,#050304c7),url(fond-flou.jpg) 50% 28%/cover no-repeat #050304}
 /* articles plus petits, plus d'air autour */
 .gr{gap:20px 18px;margin-inline:0;padding-inline:max(0px,calc(26px - var(--g)))}.gr .lay{aspect-ratio:1/1.1}.mq .pc{width:clamp(132px,36vw,190px)}.mq>div{gap:16px;padding-left:16px}.mq{padding-block:6px 26px}.pc h3{font-size:14px}.pc p{font-size:14.500px}.pc .cp span{font-size:12.500px}
 /* onglets : une barre sombre avec Filtrer en premier */

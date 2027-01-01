@@ -16,7 +16,7 @@ header b{font-size:14px;letter-spacing:.02em}header b span{color:var(--acc)}
 #etat i{width:8px;height:8px;border-radius:50%;background:var(--err);display:inline-block}
 #etat.ok i{background:var(--ok)}
 nav{display:flex;background:#0f1114;border-bottom:1px solid var(--b);position:sticky;top:37px;z-index:5}
-nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--t2);padding:8px 2px;font-size:12px;cursor:pointer}
+nav button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--t2);padding:8px 1px;font-size:11.5px;cursor:pointer;min-width:0}
 nav button.on{color:var(--t);border-bottom-color:var(--acc)}
 section{display:none;padding:10px}section.on{display:block}
 .carte{background:var(--c1);border:1px solid var(--b);border-radius:8px;padding:10px;margin-bottom:10px}
@@ -74,6 +74,7 @@ footer button{flex:1}
   <button data-t="accueil" class="on">Accueil</button>
   <button data-t="orateurs">Orateurs</button>
   <button data-t="bible">Bible</button>
+  <button data-t="priere">Prière</button>
   <button data-t="textes">Textes</button>
   <button data-t="reglages">Réglages</button>
 </nav>
@@ -161,6 +162,33 @@ footer button{flex:1}
     <div class="l"><div><label>Référence</label><input id="pvRef" placeholder="Jean 3:16"></div><div style="flex:0 0 34%"><label>Version</label><input id="pvVer" placeholder="Semeur"></div></div>
     <div class="l" style="margin-top:8px"><button id="pvSave">＋ Enregistrer</button><button class="p" id="pvShow">▶ Afficher</button></div>
     <div class="liste" id="pvListe" style="margin-top:6px;max-height:160px"></div>
+  </div>
+</section>
+
+<!-- ================= PRIÈRE ================= -->
+<section id="t-priere">
+  <div class="carte">
+    <h3>Fond de prière</h3>
+    <label>Feux animés (vidéo en boucle)</label>
+    <div class="grille" id="grillePrA" style="grid-template-columns:repeat(auto-fill,minmax(70px,1fr))"></div>
+    <label>Images et mes photos</label>
+    <div class="grille" id="grillePrI" style="grid-template-columns:repeat(auto-fill,minmax(70px,1fr))"></div>
+    <button id="prAjout" style="width:100%;margin-top:6px">＋ Ajouter ma photo</button>
+    <div class="l"><div><label>Flou</label><input type="range" id="prFlou" min="0" max="20" value="4"></div><div><label>Assombrir</label><input type="range" id="prSombre" min="0" max="85" value="35"></div></div>
+  </div>
+  <div class="carte">
+    <h3>Texte de la prière</h3>
+    <textarea id="prTexte" style="min-height:90px" placeholder="Seigneur, embrase nos cœurs de ton feu…"></textarea>
+    <label>Effet</label>
+    <div class="grille" id="grillePrE"></div>
+    <div class="l"><div><label>Police</label><select id="prPolice"><option value="playfair">Élégante</option><option value="montserrat">Moderne</option><option value="poppins">Ronde</option><option value="bebas">Titre</option></select></div>
+    <div><label>Taille <span id="prTailleV"></span></label><input type="range" id="prTaille" min="2" max="9" step="0.5" value="4.5"></div></div>
+    <div class="l" style="margin-top:8px"><button id="prSave">＋ Enregistrer</button><button class="p" id="prGo">▶ Afficher</button></div>
+    <div class="l" style="margin-top:6px"><button class="r" id="prHide">Masquer la prière</button></div>
+  </div>
+  <div class="carte">
+    <h3>Mes prières — touche pour afficher</h3>
+    <div class="liste" id="prListe" style="max-height:220px"></div>
   </div>
 </section>
 
@@ -284,7 +312,7 @@ const SB_URL='https://vmbygaosolndreazphwe.supabase.co';
 const SB_KEY='sb_publishable__vnJHc7yXztCpGMWCKgkIg_rPffhp-v';
 const URL_TEL='https://racines-ia.github.io/live/';
 const MODE_TEL=(/github\.io$/.test(location.hostname)&&!/[?&]pc\b/.test(location.search))||/[?&]tel\b/.test(location.search);
-const VERSION='20270101022034';
+const VERSION='20270101031143';
 const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
   demarrer(code){
     this.code=code;this.pret=false;
@@ -309,14 +337,14 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Tel.code&
 function battement(){Tel.envoyer({t:'pc',now:Date.now(),obs:Lien.ok});}
 if(!MODE_TEL)setInterval(battement,3000);
 function adopterEtat(st){for(const k in st)etat[k]=st[k];ecrire('cuervo_etat',etat);rafraichir();}
-function rafraichir(){try{dessinerModeles();dessinerPersonnes();marquer();majCd();dessinerFonds();$('#biTpl').value=etat.bible.tpl||'bas';}catch(e){}}
+function rafraichir(){try{dessinerModeles();dessinerPersonnes();marquer();majCd();dessinerFonds();dessinerPriere();$('#biTpl').value=etat.bible.tpl||'bas';}catch(e){}}
 function recevoirTel(p){
   if(!p||!p.t)return;
   if(!MODE_TEL){                     /* ---- côté PC (relais) ---- */
     Tel.tel=Date.now();majTel();
-    if(p.t==='hello'){battement();Tel.envoyer({t:'state',state:etat});Tel.envoyer({t:'listes',personnes,perso});}
+    if(p.t==='hello'){battement();Tel.envoyer({t:'state',state:etat});Tel.envoyer({t:'listes',personnes,perso,prieres});}
     else if(p.t==='state'){adopterEtat(p.state);envoyer(true);}
-    else if(p.t==='listes'){personnes=p.personnes||personnes;perso=p.perso||perso;ecrire('cuervo_personnes',personnes);ecrire('cuervo_mesversets',perso);dessinerPersonnes();dessinerPerso();}
+    else if(p.t==='listes'){personnes=p.personnes||personnes;perso=p.perso||perso;if(p.prieres)prieres=p.prieres;ecrire('cuervo_personnes',personnes);ecrire('cuervo_mesversets',perso);ecrire('cuervo_prieres',prieres);dessinerPersonnes();dessinerPerso();dessinerPriere();}
     else if(p.t==='req'){Lien.req(p.type,p.data).then(d=>Tel.envoyer({t:'res',id:p.id,ok:true,data:d})).catch(e=>Tel.envoyer({t:'res',id:p.id,ok:false,err:e.message}));}
   }else{                             /* ---- côté téléphone ---- */
     if(p.t==='pc'){
@@ -325,12 +353,12 @@ function recevoirTel(p){
       if(Lien.ok&&!avant)Lien.ecoute.forEach(f=>f({eventType:'Connecte'}));
     }
     else if(p.t==='state')adopterEtat(p.state);
-    else if(p.t==='listes'){personnes=p.personnes||[];perso=p.perso||[];ecrire('cuervo_personnes',personnes);ecrire('cuervo_mesversets',perso);dessinerPersonnes();dessinerPerso();}
+    else if(p.t==='listes'){personnes=p.personnes||[];perso=p.perso||[];if(p.prieres)prieres=p.prieres;ecrire('cuervo_personnes',personnes);ecrire('cuervo_mesversets',perso);ecrire('cuervo_prieres',prieres);dessinerPersonnes();dessinerPerso();dessinerPriere();}
     else if(p.t==='ev')Lien.ecoute.forEach(f=>f(p.ev));
     else if(p.t==='res'){const a=Lien.att[p.id];if(a){delete Lien.att[p.id];p.ok?a.ok(p.data||{}):a.ko(new Error(p.err||'Erreur'));}}
   }
 }
-function syncListes(){Tel.envoyer({t:'listes',personnes,perso});}
+function syncListes(){Tel.envoyer({t:'listes',personnes,perso,prieres});}
 function majTel(){
   if(MODE_TEL){
     if(!Tel.code)Lien.statut('Code manquant');
@@ -657,16 +685,53 @@ function choisirFond(src){
   dessinerFonds();envoyer();
 }
 ['fdFlou','fdSombre'].forEach(id=>$('#'+id).addEventListener('input',()=>{const f=fondActuel();etat.bible.fond={src:f.src,flou:+$('#fdFlou').value,sombre:+$('#fdSombre').value};envoyer();}));
-$('#fdAjout').onclick=()=>$('#fdFichier').click();
+$('#fdAjout').onclick=()=>{window._fdCible='';$('#fdFichier').click();};
 $('#fdFichier').onchange=()=>{
   const file=$('#fdFichier').files[0];if(!file)return;
   const img=new Image();img.onload=()=>{
     const w=Math.min(720,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;
     c.getContext('2d').drawImage(img,0,0,w,h);const d=c.toDataURL('image/jpeg',0.5);URL.revokeObjectURL(img.src);
-    mesFonds.unshift(d);mesFonds=mesFonds.slice(0,6);ecrire('cuervo_mesfonds',mesFonds);$('#fdFichier').value='';choisirFond(d);toast('Photo ajoutée');
+    mesFonds.unshift(d);mesFonds=mesFonds.slice(0,6);ecrire('cuervo_mesfonds',mesFonds);$('#fdFichier').value='';
+    if(window._fdCible==='priere'){window._fdCible='';const f=prFond();etat.priere.fond={type:'img',src:d,flou:f.flou,sombre:f.sombre};dessinerPriere();dessinerFonds();envoyer();}else{choisirFond(d);dessinerPriere();}toast('Photo ajoutée');
   };
   img.onerror=()=>toast('Image illisible');img.src=URL.createObjectURL(file);
 };
+
+/* ---- Prière ---- */
+const PR_ANIM=[['flammes','Flammes','#e8641e'],['autel','Feu d\'autel','#f0a030'],['braises','Braises','#a02808'],['bleu','Feu bleu','#3a78f0']];
+const PR_IMG=[['feu-flammes','Flammes'],['feu-autel','Autel'],['feu-braises','Braises'],['feu-bleu','Feu bleu']];
+const PR_EFF=[['doux','Apparition'],['lettres','Lettre par lettre'],['mots','Mot par mot'],['zoom','Zoom'],['lueur','Lueur du feu'],['monte','Défile vers le haut']];
+let prieres=lire('cuervo_prieres',[]);
+if(!etat.priere)etat.priere={on:false,id:0,texte:'',taille:4.5,effet:'doux',police:'playfair',fond:{type:'anim',src:'flammes',flou:4,sombre:35}};
+function prFond(){return etat.priere.fond||{type:'anim',src:'flammes',flou:4,sombre:35};}
+function dessinerPriere(){
+  const f=prFond(),P=etat.priere;
+  $('#grillePrA').innerHTML=PR_ANIM.map(a=>'<button class="fd '+(f.type==='anim'&&f.src===a[0]?'on':'')+'" data-t="anim" data-src="'+a[0]+'" style="background-image:radial-gradient(ellipse at 50% 120%,'+a[2]+' 0,#000 75%)">▶ '+esc(a[1])+'</button>').join('');
+  const imgs=[['','Aucun','']].concat(PR_IMG.map(x=>['fonds/'+x[0]+'.jpg',x[1],'fonds/mini/'+x[0]+'.jpg'])).concat(mesFonds.map(d=>[d,'','']));
+  $('#grillePrI').innerHTML=imgs.map(it=>'<button class="fd '+(f.type!=='anim'&&f.src===it[0]?'on':'')+'" data-t="img" data-src="'+esc(it[0])+'" style="'+(it[2]||it[0]?'background-image:url('+esc(it[2]||it[0])+')':'')+'">'+esc(it[1])+'</button>').join('');
+  $$('#grillePrA .fd,#grillePrI .fd').forEach(b=>b.onclick=()=>{etat.priere.fond={type:b.dataset.t,src:b.dataset.src,flou:+$('#prFlou').value,sombre:+$('#prSombre').value};dessinerPriere();envoyer();});
+  $('#grillePrE').innerHTML=PR_EFF.map(e=>'<button class="'+(P.effet===e[0]?'on':'')+'" data-e="'+e[0]+'">'+esc(e[1])+'</button>').join('');
+  $$('#grillePrE button').forEach(b=>b.onclick=()=>{etat.priere.effet=b.dataset.e;dessinerPriere();if(etat.priere.on){etat.priere.id=nid();envoyer();}else ecrire('cuervo_etat',etat);});
+  $('#prFlou').value=f.flou;$('#prSombre').value=f.sombre;$('#prPolice').value=P.police||'playfair';$('#prTaille').value=P.taille||4.5;$('#prTailleV').textContent='('+(P.taille||4.5)+')';
+  $('#prListe').innerHTML=prieres.map((t,i)=>'<div class="it '+(P.on&&P.texte===t?'on':'')+'" data-i="'+i+'"><div class="tx"><small style="white-space:normal;max-height:3.2em;overflow:hidden">'+esc(t)+'</small></div><button class="mini r" data-del="'+i+'">✕</button></div>').join('')||'<div class="it"><div class="tx"><small>Enregistre tes prières pour les retrouver ici.</small></div></div>';
+  $$('#prListe .it[data-i]').forEach(e=>e.onclick=ev=>{
+    if(ev.target.dataset.del!=null){prieres.splice(+ev.target.dataset.del,1);ecrire('cuervo_prieres',prieres);syncListes();dessinerPriere();return;}
+    const t=prieres[+e.dataset.i];$('#prTexte').value=t;montrerPriere();
+  });
+}
+function montrerPriere(){
+  const t=$('#prTexte').value.trim();if(!t){toast('Écris le texte de la prière');return;}
+  Object.assign(etat.priere,{on:true,id:nid(),texte:t,taille:+$('#prTaille').value,police:$('#prPolice').value});
+  envoyer();dessinerPriere();
+}
+['prFlou','prSombre'].forEach(id=>$('#'+id).addEventListener('input',()=>{const f=prFond();etat.priere.fond={type:f.type,src:f.src,flou:+$('#prFlou').value,sombre:+$('#prSombre').value};envoyer();}));
+$('#prTaille').addEventListener('input',()=>{$('#prTailleV').textContent='('+$('#prTaille').value+')';});
+$('#prTaille').addEventListener('change',()=>{etat.priere.taille=+$('#prTaille').value;if(etat.priere.on){etat.priere.id=nid();envoyer();}});
+$('#prPolice').addEventListener('change',()=>{etat.priere.police=$('#prPolice').value;if(etat.priere.on){etat.priere.id=nid();envoyer();}});
+$('#prGo').onclick=montrerPriere;
+$('#prHide').onclick=()=>{etat.priere.on=false;envoyer();dessinerPriere();};
+$('#prSave').onclick=()=>{const t=$('#prTexte').value.trim();if(!t){toast('Écris le texte de la prière');return;}prieres.unshift(t);ecrire('cuervo_prieres',prieres);syncListes();dessinerPriere();toast('Prière enregistrée');};
+$('#prAjout').onclick=()=>{window._fdCible='priere';$('#fdFichier').click();};
 
 /* ===================================================================
    Annonces et bandeau défilant
@@ -734,7 +799,7 @@ $('#install').onclick=async()=>{
 
 function intro(){etat.intro={id:nid(),t:maintenant()};envoyer();}
 $('#introGo').onclick=intro;
-$('#toutMasquer').onclick=()=>{clearTimeout(ltMinuteur);['lt','bible','annonce','ticker','cd'].forEach(k=>etat[k].on=false);envoyer();dessinerPersonnes();marquer();majCd();};
+$('#toutMasquer').onclick=()=>{clearTimeout(ltMinuteur);['lt','bible','annonce','ticker','cd','priere'].forEach(k=>{if(etat[k])etat[k].on=false});envoyer();try{dessinerPriere()}catch(e){}dessinerPersonnes();marquer();majCd();};
 
 
 /* ===================================================================
@@ -749,7 +814,7 @@ async function verifierMaj(){
   try{
     const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});if(!r.ok)return;
     const v=(await r.text()).trim();if(!v||v===VERSION)return;
-    const rien=!['lt','bible','annonce','ticker','cd'].some(k=>etat[k]&&etat[k].on);
+    const rien=!['lt','bible','annonce','ticker','cd','priere'].some(k=>etat[k]&&etat[k].on);
     if(rien)appliquerMaj(v);else{const b=$('#maj');b.style.display='flex';b.dataset.v=v;}
   }catch(e){}
 }
@@ -769,7 +834,7 @@ setTimeout(verifierMaj,4000);setInterval(verifierMaj,60000);
   $('#ltPos').value=etat.lt.pos||'bg';$('#biTpl').value=etat.bible.tpl||'bas';
   const tk=lire('cuervo_ticker',null);if(tk){$('#tkL').value=tk.l;$('#tkT').value=tk.t;$('#tkV').value=tk.v;if(tk.p)$('#tkPos').value=tk.p;if(tk.s)$('#tkSep').value=tk.s;}
   dessinerTk();
-  dessinerModeles();dessinerPersonnes();dessinerPerso();dessinerFonds();
+  dessinerModeles();dessinerPersonnes();dessinerPerso();dessinerFonds();dessinerPriere();
   const v=lire('cuervo_bible_ver','lsg');$('#biVer').value=v;choisirVersion(v);
   document.body.classList.add(MODE_TEL?'tel':'pc');
   if(MODE_TEL){

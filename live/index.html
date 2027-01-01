@@ -45,6 +45,8 @@ button:hover{border-color:#555c6a}button:active{transform:scale(.98)}
 .note{font-size:11px;color:var(--t2);margin:6px 0 0}
 .mod{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:6px 7px;font-size:12px}
 .mod i{display:block;height:6px;width:100%;border-radius:2px}
+.fd{position:relative;aspect-ratio:16/9;padding:0;background:#000 center/cover no-repeat;border:2px solid var(--b);font-size:11px;color:#fff;text-shadow:0 1px 2px #000;white-space:normal}
+.fd.on{border-color:var(--acc)}.fd .x{position:absolute;top:1px;right:3px;font-size:12px}
 #toast{position:fixed;left:10px;right:10px;bottom:52px;background:#0f1114;border:1px solid var(--b);border-radius:6px;padding:8px 10px;font-size:12px;display:none;z-index:9}
 body.tel .seulPC,body.pc .seulTel{display:none!important}
 footer{position:sticky;bottom:0;background:#0f1114;border-top:1px solid var(--b);padding:7px 10px;display:flex;gap:6px}
@@ -134,6 +136,11 @@ footer button{flex:1}
       <option value="lsg">Louis Segond 1910</option><option value="darby">Darby 1885</option>
       <option value="martin">David Martin 1744</option><option value="crampon">Crampon 1923 (catholique)</option></select></div>
     <div style="flex:0 0 38%"><label>Modèle</label><select id="biTpl"><option value="bas">Bas d'écran</option><option value="plein">Plein écran</option><option value="carte">Carte à droite</option></select></div></div>
+    <label>Fond du verset</label>
+    <div class="grille" id="grilleFond" style="grid-template-columns:repeat(auto-fill,minmax(70px,1fr))"></div>
+    <div class="l"><div><label>Flou</label><input type="range" id="fdFlou" min="0" max="20" value="8"></div><div><label>Assombrir</label><input type="range" id="fdSombre" min="0" max="85" value="55"></div></div>
+    <input type="file" id="fdFichier" accept="image/*" style="display:none">
+    <button id="fdAjout" style="width:100%;margin-top:6px">＋ Ajouter ma photo</button>
     <label>Référence rapide</label>
     <div class="l"><input id="biRef" placeholder="Jean 3:16  ·  Ps 23:1-4  ·  1 Co 13:4-7"><button class="p mini" id="biRefGo">Afficher</button></div>
     <div class="l"><div><label>Livre</label><select id="biLivre"></select></div><div style="flex:0 0 28%"><label>Chapitre</label><select id="biCh"></select></div></div>
@@ -277,7 +284,7 @@ const SB_URL='https://vmbygaosolndreazphwe.supabase.co';
 const SB_KEY='sb_publishable__vnJHc7yXztCpGMWCKgkIg_rPffhp-v';
 const URL_TEL='https://racines-ia.github.io/live/';
 const MODE_TEL=(/github\.io$/.test(location.hostname)&&!/[?&]pc\b/.test(location.search))||/[?&]tel\b/.test(location.search);
-const VERSION='20270101020436';
+const VERSION='20270101021426';
 const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
   demarrer(code){
     this.code=code;this.pret=false;
@@ -299,7 +306,7 @@ const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
 function battement(){Tel.envoyer({t:'pc',now:Date.now(),obs:Lien.ok});}
 if(!MODE_TEL)setInterval(battement,3000);
 function adopterEtat(st){for(const k in st)etat[k]=st[k];ecrire('cuervo_etat',etat);rafraichir();}
-function rafraichir(){try{dessinerModeles();dessinerPersonnes();marquer();majCd();}catch(e){}}
+function rafraichir(){try{dessinerModeles();dessinerPersonnes();marquer();majCd();dessinerFonds();$('#biTpl').value=etat.bible.tpl||'bas';}catch(e){}}
 function recevoirTel(p){
   if(!p||!p.t)return;
   if(!MODE_TEL){                     /* ---- côté PC (relais) ---- */
@@ -626,6 +633,37 @@ const lirePerso=()=>({texte:$('#pvTexte').value.trim(),ref:$('#pvRef').value.tri
 $('#pvSave').onclick=()=>{const p=lirePerso();if(!p.texte){toast('Colle le texte du verset');return;}perso.unshift(p);ecrire('cuervo_mesversets',perso);syncListes();dessinerPerso();$('#pvTexte').value='';$('#pvRef').value='';};
 $('#pvShow').onclick=()=>{const p=lirePerso();if(!p.texte){toast('Colle le texte du verset');return;}montrerPerso(p);};
 
+/* ---- Fond photo des versets ---- */
+const FONDS=[['lever-soleil','Lever de soleil'],['croix-coucher','Croix'],['lumiere-divine','Lumière'],['ciel-etoile','Étoiles'],['bokeh-dore','Lumières dorées'],['ocean','Océan'],['montagnes','Montagnes'],['nuages-roses','Nuages']];
+let mesFonds=lire('cuervo_mesfonds',[]);
+function fondActuel(){return etat.bible.fond||{src:'',flou:8,sombre:55};}
+function dessinerFonds(){
+  const f=fondActuel();
+  const items=[['','Aucun','']].concat(FONDS.map(x=>['fonds/'+x[0]+'.jpg',x[1],'fonds/mini/'+x[0]+'.jpg'])).concat(mesFonds.map((d,i)=>[d,'','',i]));
+  $('#grilleFond').innerHTML=items.map(it=>'<button class="fd '+(f.src===it[0]?'on':'')+'" data-src="'+esc(it[0])+'" style="'+(it[2]||it[0]?'background-image:url('+esc(it[2]||it[0])+')':'')+'">'+esc(it[1])+(it[3]!=null?'<span class="x" data-del="'+it[3]+'">✕</span>':'')+'</button>').join('');
+  $$('#grilleFond .fd').forEach(b=>b.onclick=ev=>{
+    if(ev.target.dataset.del!=null){const i=+ev.target.dataset.del;const src=mesFonds[i];mesFonds.splice(i,1);ecrire('cuervo_mesfonds',mesFonds);if(fondActuel().src===src)choisirFond('');else dessinerFonds();return;}
+    choisirFond(b.dataset.src);
+  });
+  $('#fdFlou').value=f.flou;$('#fdSombre').value=f.sombre;
+}
+function choisirFond(src){
+  const f=fondActuel();etat.bible.fond={src,flou:+$('#fdFlou').value,sombre:+$('#fdSombre').value};
+  if(src&&$('#biTpl').value==='bas'){$('#biTpl').value='plein';etat.bible.tpl='plein';if(etat.bible.on)etat.bible.id=nid();}
+  dessinerFonds();envoyer();
+}
+['fdFlou','fdSombre'].forEach(id=>$('#'+id).addEventListener('input',()=>{const f=fondActuel();etat.bible.fond={src:f.src,flou:+$('#fdFlou').value,sombre:+$('#fdSombre').value};envoyer();}));
+$('#fdAjout').onclick=()=>$('#fdFichier').click();
+$('#fdFichier').onchange=()=>{
+  const file=$('#fdFichier').files[0];if(!file)return;
+  const img=new Image();img.onload=()=>{
+    const w=Math.min(720,img.width),h=Math.round(img.height*w/img.width),c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(img,0,0,w,h);const d=c.toDataURL('image/jpeg',0.5);URL.revokeObjectURL(img.src);
+    mesFonds.unshift(d);mesFonds=mesFonds.slice(0,6);ecrire('cuervo_mesfonds',mesFonds);$('#fdFichier').value='';choisirFond(d);toast('Photo ajoutée');
+  };
+  img.onerror=()=>toast('Image illisible');img.src=URL.createObjectURL(file);
+};
+
 /* ===================================================================
    Annonces et bandeau défilant
    =================================================================== */
@@ -727,7 +765,7 @@ setTimeout(verifierMaj,4000);setInterval(verifierMaj,60000);
   $('#ltPos').value=etat.lt.pos||'bg';$('#biTpl').value=etat.bible.tpl||'bas';
   const tk=lire('cuervo_ticker',null);if(tk){$('#tkL').value=tk.l;$('#tkT').value=tk.t;$('#tkV').value=tk.v;if(tk.p)$('#tkPos').value=tk.p;if(tk.s)$('#tkSep').value=tk.s;}
   dessinerTk();
-  dessinerModeles();dessinerPersonnes();dessinerPerso();
+  dessinerModeles();dessinerPersonnes();dessinerPerso();dessinerFonds();
   const v=lire('cuervo_bible_ver','lsg');$('#biVer').value=v;choisirVersion(v);
   document.body.classList.add(MODE_TEL?'tel':'pc');
   if(MODE_TEL){

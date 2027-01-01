@@ -284,7 +284,7 @@ const SB_URL='https://vmbygaosolndreazphwe.supabase.co';
 const SB_KEY='sb_publishable__vnJHc7yXztCpGMWCKgkIg_rPffhp-v';
 const URL_TEL='https://racines-ia.github.io/live/';
 const MODE_TEL=(/github\.io$/.test(location.hostname)&&!/[?&]pc\b/.test(location.search))||/[?&]tel\b/.test(location.search);
-const VERSION='20270101021426';
+const VERSION='20270101022034';
 const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
   demarrer(code){
     this.code=code;this.pret=false;
@@ -296,6 +296,7 @@ const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
       this.ch.on('broadcast',{event:'m'},({payload})=>{try{recevoirTel(payload)}catch(e){console.error(e)}});
       this.ch.subscribe(st=>{
         this.pret=st==='SUBSCRIBED';majTel();
+        if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){clearTimeout(this.rt);this.rt=setTimeout(()=>{if(!this.pret)this.demarrer(this.code);},4000);}
         if(this.pret&&MODE_TEL)this.envoyer({t:'hello'});
         if(this.pret&&!MODE_TEL)battement();
       });
@@ -303,6 +304,8 @@ const Tel={cli:null,ch:null,code:'',pret:false,pc:false,obs:false,vu:0,tel:0,
   },
   envoyer(p){if(this.pret&&this.ch)this.ch.send({type:'broadcast',event:'m',payload:p}).catch(()=>{});}
 };
+setInterval(()=>{if(Tel.code&&!Tel.pret)Tel.demarrer(Tel.code);},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Tel.code&&!Tel.pret)Tel.demarrer(Tel.code);});
 function battement(){Tel.envoyer({t:'pc',now:Date.now(),obs:Lien.ok});}
 if(!MODE_TEL)setInterval(battement,3000);
 function adopterEtat(st){for(const k in st)etat[k]=st[k];ecrire('cuervo_etat',etat);rafraichir();}
@@ -331,6 +334,7 @@ function syncListes(){Tel.envoyer({t:'listes',personnes,perso});}
 function majTel(){
   if(MODE_TEL){
     if(!Tel.code)Lien.statut('Code manquant');
+    else if(!window.supabase)Lien.statut('Service indisponible');
     else if(!Tel.pret)Lien.statut('Connexion…');
     else if(!Tel.pc)Lien.statut('PC hors ligne');
     else if(!Tel.obs)Lien.statut('OBS non connecté');
